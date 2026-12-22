@@ -1951,11 +1951,20 @@
 
     // Single-slot character cloud state (strictly guarantees Yogenchan & Amabiechan NEVER appear together!)
     const charCloudState = {
-      active: null,         // null | { kind, x, y, speed, age, life, alpha, bobPhase }
+      active: null,         // null | { kind, x, y, drawX, drawY, w, h, speed, age, life, alpha, bobPhase }
       nextSpawnIn: 1.5,     // quick initial appearance on sunny day, then random intervals
       lastKind: null,
       wasSunny: false,
+      tapFx: null,          // null | { x, y, age }
     };
+
+    function isPointInCharacterCloud(vx, vy) {
+      const cc = charCloudState.active;
+      if (!cc || cc.alpha <= 0.12 || typeof cc.drawX !== 'number') return false;
+      const pad = 6;
+      return vx >= cc.drawX - pad && vx <= cc.drawX + cc.w + pad
+          && vy >= cc.drawY - pad && vy <= cc.drawY + cc.h + pad;
+    }
 
     function spawnCharacterCloud(initialInView = false) {
       if (charCloudState.active) return; // Never spawn while another character cloud is active
@@ -1978,6 +1987,10 @@
         kind,
         x: startX,
         y,
+        drawX: Math.round(startX),
+        drawY: Math.round(y),
+        w: tpl.w,
+        h: tpl.h,
         speed: 4.0 + Math.random() * 2.4,
         age: 0,
         life: 24 + Math.random() * 14,
@@ -2029,50 +2042,84 @@
         }
       }
 
-      if (!charCloudState.active || charCloudState.active.alpha <= 0.01) return;
+      if (charCloudState.active && charCloudState.active.alpha > 0.01) {
+        const cc = charCloudState.active;
+        const tpl = CHAR_CLOUDS[cc.kind];
+        const ox = Math.round(cc.x);
+        const oy = Math.round(cc.y + Math.sin(t * 0.75 + cc.bobPhase) * 2.0);
+        cc.drawX = ox;
+        cc.drawY = oy;
+        cc.w = tpl.w;
+        cc.h = tpl.h;
 
-      const cc = charCloudState.active;
-      const tpl = CHAR_CLOUDS[cc.kind];
-      const ox = Math.round(cc.x);
-      const oy = Math.round(cc.y + Math.sin(t * 0.75 + cc.bobPhase) * 2.0);
+        // Soft dreamy cumulus cloud color ramp adapting to Morning / Noon / Sunset / Night!
+        const cHi = rgbStr(pal.cloudHi);
+        const cMid = rgbStr(pal.cloudMid);
+        const cLo = rgbStr(pal.cloudLo);
+        // Gentle shadow relief for eyes/mouth/accessories so it reads unmistakably yet stays cloud-soft
+        const cRelief = rgbStr(tintRgb(pal.cloudLo, pal.skyMid, 0.24));
+        const palette = [null, cHi, cMid, cLo, cRelief];
 
-      // Soft dreamy cumulus cloud color ramp adapting to Morning / Noon / Sunset / Night!
-      const cHi = rgbStr(pal.cloudHi);
-      const cMid = rgbStr(pal.cloudMid);
-      const cLo = rgbStr(pal.cloudLo);
-      // Gentle shadow relief for eyes/mouth/accessories so it reads unmistakably yet stays cloud-soft
-      const cRelief = rgbStr(tintRgb(pal.cloudLo, pal.skyMid, 0.24));
-      const palette = [null, cHi, cMid, cLo, cRelief];
+        ctx.save();
+        ctx.globalAlpha = 0.90 * cc.alpha;
 
-      ctx.save();
-      ctx.globalAlpha = 0.90 * cc.alpha;
+        // Flanking tiny wispy cumulus puffs near the base so the character cloud melts naturally into the sky
+        fillPixelEllipse(ctx, ox + 10, oy + tpl.h - 6, 11, 4, cLo);
+        fillPixelEllipse(ctx, ox + 9, oy + tpl.h - 7, 9, 3, cMid);
+        fillPixelEllipse(ctx, ox + tpl.w - 12, oy + tpl.h - 5, 13, 4, cLo);
+        fillPixelEllipse(ctx, ox + tpl.w - 13, oy + tpl.h - 6, 10, 3, cMid);
 
-      // Flanking tiny wispy cumulus puffs near the base so the character cloud melts naturally into the sky
-      fillPixelEllipse(ctx, ox + 10, oy + tpl.h - 6, 11, 4, cLo);
-      fillPixelEllipse(ctx, ox + 9, oy + tpl.h - 7, 9, 3, cMid);
-      fillPixelEllipse(ctx, ox + tpl.w - 12, oy + tpl.h - 5, 13, 4, cLo);
-      fillPixelEllipse(ctx, ox + tpl.w - 13, oy + tpl.h - 6, 10, 3, cMid);
-
-      // Draw pixel-art character cloud with run-batched horizontal spans for speed
-      const d = tpl.data;
-      const w = tpl.w, h = tpl.h;
-      for (let y = 0; y < h; y++) {
-        const rowOff = y * w;
-        const py = oy + y;
-        if (py < -2 || py > 180) continue;
-        let x = 0;
-        while (x < w) {
-          const v = d[rowOff + x];
-          if (v === 0) { x++; continue; }
-          let xEnd = x + 1;
-          while (xEnd < w && d[rowOff + xEnd] === v) xEnd++;
-          ctx.fillStyle = palette[v];
-          ctx.fillRect(ox + x, py, xEnd - x, 1);
-          x = xEnd;
+        // Draw pixel-art character cloud with run-batched horizontal spans for speed
+        const d = tpl.data;
+        const w = tpl.w, h = tpl.h;
+        for (let y = 0; y < h; y++) {
+          const rowOff = y * w;
+          const py = oy + y;
+          if (py < -2 || py > 180) continue;
+          let x = 0;
+          while (x < w) {
+            const v = d[rowOff + x];
+            if (v === 0) { x++; continue; }
+            let xEnd = x + 1;
+            while (xEnd < w && d[rowOff + xEnd] === v) xEnd++;
+            ctx.fillStyle = palette[v];
+            ctx.fillRect(ox + x, py, xEnd - x, 1);
+            x = xEnd;
+          }
         }
+
+        ctx.restore();
       }
 
-      ctx.restore();
+      // Magical pixel starburst when tapping Amabie-chan or Yogen-chan cloud!
+      if (charCloudState.tapFx) {
+        const fx = charCloudState.tapFx;
+        fx.age += dt;
+        if (fx.age >= 0.75) {
+          charCloudState.tapFx = null;
+        } else {
+          const p = fx.age / 0.75;
+          const a = clamp(1 - p, 0, 1);
+          const cols = ['#fff6a8', '#8cecff', '#ffb3f0', '#ffffff'];
+          ctx.save();
+          ctx.globalAlpha = a;
+          for (let i = 0; i < 8; i++) {
+            const ang = (i / 8) * Math.PI * 2 + p * 0.4;
+            const r = 4 + p * 22;
+            const sx = Math.round(fx.x + Math.cos(ang) * r);
+            const sy = Math.round(fx.y + Math.sin(ang) * r);
+            const col = cols[i % cols.length];
+            px(ctx, sx, sy, col);
+            if (p < 0.55) {
+              px(ctx, sx - 1, sy, col);
+              px(ctx, sx + 1, sy, col);
+              px(ctx, sx, sy - 1, col);
+              px(ctx, sx, sy + 1, col);
+            }
+          }
+          ctx.restore();
+        }
+      }
     }
 
     // Distant Skyscrapers
@@ -6434,54 +6481,37 @@
       },
     };
 
-    const YOGEBIE_V2_RIG_RAW = {"palette":["#10101a","#9498a8","#c2c6d4","#eaecf4","#fefeff","#8a0e18","#cc1622","#f42830","#ff7670","#0e3e94","#1870d4","#249ef6","#66ceff","#b0ecff","#161822","#2e3240","#5c6274","#98a0b2","#d8deec","#b8760a","#f2b616","#ffe468","#5c3092","#8a54ce","#c294f6","#e298a4","#f4bac2","#1c1620"],"yogen":{"w":60,"h":86,"hemY":62,"hipX":30,"upper":["60.","60.","60.","60.","40.A.A17.","30.A8.ADAEAA15.","17.3A5.5AO5A3.A3EDDA14.","15.AA3OAA.AAO5D4PO3A5EDD3A11.","12.3A7OA8D7P7ED3UA10.","11.A3UOO5PO8D6PDD5EH3UVUA9.","10.AUV3UEH4PO8D6P3D3EDD5UA9.","10.A5UO5POO7E6P8D5UA9.","10.A5U7O8E3PR3P8DUTUA10.","11.AUTU8O8E3PR3PR7D3A11.","12.3A7O9E3OR3ORO5DA14.","14.ACC3O11E3OR3OR3OR3OA13.","14.ACC14D3OR3OR3OR3OA13.","13.A3C3DOL4M5N6M3L7OA12.","13.A3C3DL3M9N5M3L6OA12.","13.A3C3DL3M4NJ3NJ5M3L6OA12.","13.A3C3DA3M3H6NM3HMMLA6OA12.","13.A3C3DAMHH3bHHNNMHH3bHHLA6OA12.","13.A3C3DMH3bEbbH3MHbbE3bHL6OA12.","13.A3C3DL7b5M7bL6OA12.","13.A3C3DH6bH5MH6bH6OA12.","6.A6.A3C3DHH3bHH7MHH3bHH6OA6.A5.","4.AAMAA5.A5DLL3H11M3HLL5OA5.AAMAA3.","3.AM4LA3.A6D21L6OA3.AM3LKA..","3.A5LA..A7D16H5G7OA..A5LA..","3.A5LA.A8DHH17IGG8OA.A5LA..","..A7LA5DA3D16H5G3OA5OA7LA.","3.A6LA4DAAFDD21FOOA.A4OAK5LA..","3.A5LMM3DA.A19H7GA..A3O7LA..","4.A3L5ML3A5H17I4G4AK8LA3.","4.A4L6MLLA18H6GAAKK6L4KA3.","4.A6L6ML24FKK6L6KA3.","5.AA6L5M18H6G6L6KAA4.","7.AA6L6M15H3GKK5L6KAA6.","9.AA6L4M15H3G3KLL6KAA8.","11.3A5L5M3O7L3O10K3A10.","14.AAPRPMMOO5POOLOO5POO5KAA13.","15.ARP3MO7POLO7PO5KA14.","15.APPMM3O5P5O5P3OKMKKA14.","14.APPR3M9OL9OKKM3KA13.","14.APRP3M8O3P8OKKMMKKA13.","13.APRPP5M4N7P4N4K3MKKA12.","12.AOROOR8M9P3M4K6HA11.","12.AROOR7M13P6K5GA11.","11.ALOORO6M6P3R6P5K3M3KA10.","11.ALOROO4M8P3R8P4K3MKKA10.","10.AL3MLL3M9P3R9P3K4MKKA9.","10.AL3MLLM11P3R11PKK3MKKA9.","9.AL3M3LPQ3PQ3PQPP3RPPQ3PQ3PQPK4MKKA8.","9.AL3M3LOOQ3OQ3OQO3ROQ3OQ3OQOOKK3MKKA8.","8.A6ILM3OQ3OQ3OQ3RQ3OQ3OQ3OAKK3MKKA7.","8.A6HAMQOORQOORQOO5ROOQROOQROOQAAK4MKA7.","7.AL3M3LAMRQOORQOORQOO3ROOQROOQROOQRAAKK3MKKA6.","5.3A6LAAMORQOORQOORQO3ROQROOQROOQROA.A5KL3A4.","4.A9LAAMOSRQORRQORRQRSRQRROQRROQRSOA.A5K4LA3.","4.A8LA.AMRSRRS5RSRRSRRS5RSRRSRA..A4K4LA3.","4.A8LA.AMRSRRSRRSRRSRRSRRSRRSRRSRRSRA..A5K3LA3.","5.3A4LA.AMMRMRRSMRSRMSRRLRRSLRSRKSRRKRKA..A4K3A4.","7.A3LA..A5MR3MSMMLR3LRLLKS3KR4KA3.A3KA6.","7.A3LA3.30A4.A3KA6.","7.A3LA37.A3KA6.","8.3A39.3A7.","60.","60.","60.","60.","60.","60.","60.","60.","60.","60.","60.","60.","60.","60.","60.","60.","60.","60.","60.","60."]},"amabie":{"w":54,"h":86,"hemY":62,"hipX":27,"upper":["54.","54.","54.","16.A37.","15.ALA36.","14.A3LA4.9A22.","14.ALMLA.3ADDE6D3A19.","14.A3LAAE14DA..3A13.","13.ALLHKE16DCAAHHIA12.","13.A5H16DC3HIHA12.","12.AH3I3H15DC5HA12.","11.AH5I3H14DCHG3HA12.","11.AHYX3IYXH17DHDDA12.","11.A9H21DA11.","11.A9H12E9DA11.","11.AHAE3AEGH12E10DA10.","11.AEH7G12E10DA10.","10.A3EH5G13E11DA9.","10.A5DH27DA9.","10.ACC3D23B3CBBA9.","10.ACC3DEEDD13E4DE4CBBA9.","10.ACC3DEAAE3b9E3bDAA4CBBA9.","10.ACC4DEEbE3b7EbE3bDD4CBBA9.","10.ACC4DE3bH3b5E3bH3bDD3CBBA9.","10.ACC4DEbbHIHbb5EbbHIHbbDD3CBBA9.","10.ACC3DEE3bH3b5E3bH3bDD3CBCA9.","10.ACC4Daa5b7E5baaD3CBCA9.","9.A3C4DaaZ3b9E3bZaaD3CBCA9.","9.A3C4DMMaaMMDDMMDDMMDDMMaaMM3CBCCA8.","9.A3C3DKLLKKLLKKLLKKLLKKLLKKLL3CBCA9.","9.ADCC3DJKKJJKKJJKKJJKKJJKKJJKK3CBCA9.","9.A3C3D23H3CBCA9.","9.A3C3D4H15I4H3CBCA9.","9.A3C3D23H3CBCA9.","8.A4C3DC21H4CBCA9.","9.A3C3DCC18G6CBA10.","9.A8C18G7CA10.","9.AC5D14L8K4CA11.","9.ACC4DLLMM6LMMLL4KMMKK3CA12.","9.ACC4DL4M4L4ML3K4MKCCA13.","9.A3CDDLMMJJMMLLMMJJMMKKMMJJMMKCCA12.","9.A3CDDMM4J4M4J4M4JMMCCA12.","10.ACCDE15L9K3CA11.","10.ACCDEM6LMM6LMM6KM3CA11.","10.ACDEEMM4L4M4L4M4KMM4WA10.","11.ADEEJMMLLMMJJMMLLMMJJMMKKMMJ4XA10.","10.ADEE3J4M4J4M4J4M3J4WA9.","10.A3E16L10KDDCCA9.","9.AD3E4LMM6LMMLL4KMM4KDD3CA8.","9.A4E3L4MLLFFI3ML3KMMIIFKK3DCCA8.","8.A5LHLMMJJM7HMMKKMM6G3D3CA7.","8.AIHHI4H3J6HIIH3MGGII5G3DCCA7.","7.AIHHI5H4I4H4IHHGG4I4G3D3CA6.","7.AHHIHHIHHIIFFIIHHIIFFIIHGIIFFIIGGIC3DCCA6.","6.AGGIGG5I4F4I4F4I4F4IC4DCCA5.","5.AGGIGGIG18H10GCC3D3CA4.","5.A7LHII6HII6HII6GIIGAC4DCCA4.","4.ADE5DH4I4H4I4H4I4G4IGCCD5CA3.","4.A7DIIFFIIHHIIFFIIHHIIFFIIGGIIFFIIACD3CDCA3.","4.A7DIHIHIHIHIHIHIHIHIHIHIHIHIHIHIHA5CDDAA..","3.A7DAIHIHIHIHIHIHIHIHIHIHIHIHIHIHIHAA4C4DA.","..A7DAAIHIHIHIHIHIHIHIHIHIHIHIHIHIHIHA.A3C4DA.","..A7DAAG29FGAA3CA3DA.","..A3DA3DA.31A.A3C4A..","3.4A3DA33.A3CA5.","6.A3DA34.3A6.","7.3A44.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54."],"tail":["54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","20.3A31.","19.A3HA30.","18.AHI3HA29.","17.A4I3HA28.","15.AA4I4HA28.","14.AH4I5HA28.","13.AHIMII5HA29.","12.AHIILI5HA30.","6.A4.AH4I5HA31.","5.AG4AHM3I4HAA32.","4.A4GHHILII4HA34.","3.A5GM4I4HA35.","4.A4GLGII4HA36.","4.A6G5HA37.","5.A6GHHAA38.","5.AH4GHHA40.","6.AHHGHHA41.","7.A3HA42.","8.3A43.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54."]}};
-
-    const YOGEBIE_V2_RIG = {
-      pal: YOGEBIE_V2_RIG_RAW.palette,
-      yogen: {
-        w: YOGEBIE_V2_RIG_RAW.yogen.w,
-        h: YOGEBIE_V2_RIG_RAW.yogen.h,
-        hemY: YOGEBIE_V2_RIG_RAW.yogen.hemY,
-        hipX: YOGEBIE_V2_RIG_RAW.yogen.hipX,
-        upper: decodeBearLayer(YOGEBIE_V2_RIG_RAW.yogen.upper, YOGEBIE_V2_RIG_RAW.yogen.w, YOGEBIE_V2_RIG_RAW.yogen.h),
-        tail: null,
-      },
-      amabie: {
-        w: YOGEBIE_V2_RIG_RAW.amabie.w,
-        h: YOGEBIE_V2_RIG_RAW.amabie.h,
-        hemY: YOGEBIE_V2_RIG_RAW.amabie.hemY,
-        hipX: YOGEBIE_V2_RIG_RAW.amabie.hipX,
-        upper: decodeBearLayer(YOGEBIE_V2_RIG_RAW.amabie.upper, YOGEBIE_V2_RIG_RAW.amabie.w, YOGEBIE_V2_RIG_RAW.amabie.h),
-        tail: decodeBearLayer(YOGEBIE_V2_RIG_RAW.amabie.tail, YOGEBIE_V2_RIG_RAW.amabie.w, YOGEBIE_V2_RIG_RAW.amabie.h),
-      },
-    };
-
     const yogebieState = {
-      active: null, // null | { x, dir, speed, phase, variant: 'casual' | 'sofubi' }
+      active: null, // null | { x, dir, speed, phase }
       nextCheckIn: 75 + Math.random() * 85, // long quiet interval before first rare roll
       lastDir: -1,
-      lastVariant: null,
     };
 
-    function spawnYogebie(forced = false, forcedVariant = null) {
+    function spawnYogebie(forced = false) {
       const dir = forced ? 1 : (Math.random() < 0.5 ? 1 : -1);
-      const variant = forcedVariant || (
-        yogebieState.lastVariant
-          ? (Math.random() < 0.65 ? (yogebieState.lastVariant === 'casual' ? 'sofubi' : 'casual') : yogebieState.lastVariant)
-          : (Math.random() < 0.5 ? 'casual' : 'sofubi')
-      );
       yogebieState.lastDir = dir;
-      yogebieState.lastVariant = variant;
       yogebieState.active = {
         dir,
-        variant,
         x: dir === 1 ? -46 : VW + 46,
         speed: 24.5,
         phase: Math.random() * Math.PI * 2,
       };
-      showToast(variant === 'sofubi'
-        ? '✦ 超レア！衣装チェンジしたヨゲンちゃん＆アマビエちゃんが橋を歩いている…！'
-        : '✦ 超レア！ヨゲンちゃん＆アマビエちゃんが橋を歩いている…！');
+      showToast('✦ 超レア！ヨゲンちゃん＆アマビエちゃんが橋を歩いている…！');
+    }
+
+    function summonYogebieFromCloud(cloudKind) {
+      const cloudName = cloudKind === 'amabiechan' ? 'アマビエちゃん雲' : 'ヨゲンちゃん雲';
+      if (yogebieState.active) {
+        showToast(`✦ ${cloudName}がきらめいた！ヨゲンちゃん＆アマビエちゃんが散歩中…！`);
+        return;
+      }
+      spawnYogebie(false);
+      if (yogebieState.active) {
+        const d = yogebieState.active.dir;
+        // Enter promptly into view so the cloud-tap reward feels immediate!
+        yogebieState.active.x = d === 1 ? -14 : (VW + 14);
+        showToast(`✦ ${cloudName}の奇跡！ヨゲンちゃん＆アマビエちゃんが登場！`);
+      }
     }
 
     function updateYogebie(dt) {
@@ -6614,138 +6644,16 @@
       applySpriteTint(ctx, 128, 128, pal.ambient, pal.ambientAmt * 0.26);
     }
 
-    const YOGEBIE_V2_SANDAL = [
-      '.0000000....',
-      '0BBBBBRR00..',
-      '0BBBRRRBB00.',
-      '0BBBBBBBBBB0',
-      '0RRRRRRRRRR0',
-      '.0000000000.',
-    ];
-    const YOGEBIE_V2_BOOT = [
-      '.0000000....',
-      '0HHRRRRR00..',
-      '0HRRRRRRR00.',
-      '0HRRRRRRRRR0',
-      '0RRRRRRRRRR0',
-      '.0000000000.',
-    ];
-
-    function renderYogebieV2Char(ctx, rig, pal, t, isYogen) {
-      ctx.clearRect(0, 0, 128, 128);
-      const yPal = YOGEBIE_V2_RIG.pal;
-      const w = rig.w, h = rig.h;
-      const ox = Math.round(64 - rig.hipX);
-      const oy = 121 - h;
-
-      const phase = t * (isYogen ? 6.2 : 5.6);
-      const stride = Math.sin(phase);
-      const strideCos = Math.cos(phase);
-      const bob = Math.round(-Math.abs(stride) * (isYogen ? 2.0 : 1.5));
-
-      function drawLayer(data, dyOff) {
-        for (let y = 0; y < h; y++) {
-          const py = oy + y + dyOff;
-          const rowOff = y * w;
-          let x = 0;
-          while (x < w) {
-            const v = data[rowOff + x];
-            if (v < 0) { x++; continue; }
-            let xEnd = x + 1;
-            while (xEnd < w && data[rowOff + xEnd] === v) xEnd++;
-            ctx.fillStyle = yPal[v];
-            ctx.fillRect(ox + x, py, xEnd - x, 1);
-            x = xEnd;
-          }
-        }
-      }
-
-      if (rig.tail) {
-        const tailWag = Math.round(Math.sin(phase + 0.6) * 1.4);
-        drawLayer(rig.tail, bob + tailWag);
-      }
-
-      function drawLeg(hx, swing, scos, isFar) {
-        const ankleDx = swing * (isYogen ? 6.8 : 5.8);
-        const lift = Math.max(0, scos) * (isYogen ? 3.2 : 2.6);
-        const hy = rig.hemY - 2 + bob;
-        const ay = (h - 8) - lift;
-        const kneeX = hx + ankleDx * 0.50 + (scos > 0 ? 1.4 : 0.3);
-        const kneeY = (hy + ay) * 0.5;
-
-        const cSkin   = isYogen ? (isFar ? 10 : 11) : (isFar ? 2 : 3);
-        const cSkinHi = isYogen ? (isFar ? 11 : 12) : (isFar ? 3 : 4);
-        const cRed    = isFar ? 6 : 7;
-        const cRedHi  = isFar ? 7 : 8;
-
-        const steps = 22;
-        for (let s = 0; s <= steps; s++) {
-          const u = s / steps;
-          const inv = 1 - u;
-          const ix = Math.round(inv * inv * hx + 2 * inv * u * kneeX + u * u * (hx + ankleDx));
-          const iy = Math.round(inv * inv * hy + 2 * inv * u * kneeY + u * u * ay);
-          if (isYogen) {
-            const isBand = !isFar && Math.abs(u - 0.84) < 0.06;
-            for (let dx = -3; dx <= 3; dx++) {
-              let cv;
-              if (Math.abs(dx) === 3) cv = 0;
-              else if (isBand) cv = dx < 0 ? cRedHi : cRed;
-              else cv = dx <= -1 ? cSkinHi : cSkin;
-              ctx.fillStyle = yPal[cv];
-              ctx.fillRect(ox + ix + dx, oy + iy, 1, 1);
-            }
-          } else {
-            const isBoot = u > 0.48;
-            const isRim = Math.abs(u - 0.48) < 0.05;
-            for (let dx = -3; dx <= 3; dx++) {
-              let cv;
-              if (Math.abs(dx) === 3 || isRim) cv = 0;
-              else if (isBoot) cv = dx <= -1 ? cRedHi : cRed;
-              else cv = dx <= -1 ? cSkinHi : cSkin;
-              ctx.fillStyle = yPal[cv];
-              ctx.fillRect(ox + ix + dx, oy + iy, 1, 1);
-            }
-          }
-        }
-
-        const fx = Math.round(hx + ankleDx);
-        const fy = Math.round(ay);
-        const shape = isYogen ? YOGEBIE_V2_SANDAL : YOGEBIE_V2_BOOT;
-        for (let sy = 0; sy < shape.length; sy++) {
-          const row = shape[sy];
-          for (let sx = 0; sx < row.length; sx++) {
-            const ch = row[sx];
-            if (ch === '.') continue;
-            const cv = ch === '0' ? 0 : (ch === 'R' ? cRed : (ch === 'H' ? cRedHi : cSkin));
-            ctx.fillStyle = yPal[cv];
-            ctx.fillRect(ox + fx - 4 + sx, oy + fy + 1 + sy, 1, 1);
-          }
-        }
-      }
-
-      drawLeg(rig.hipX + 3.5, -stride, -strideCos, true);
-      drawLeg(rig.hipX - 3.5, stride, strideCos, false);
-      drawLayer(rig.upper, bob);
-      applySpriteTint(ctx, 128, 128, pal.ambient, pal.ambientAmt * 0.26);
-    }
-
     function drawYogebieOnMain(ctx, pal, t, feetRealY) {
       const duo = yogebieState.active;
       if (!duo) return;
 
-      const isSofubi = duo.variant === 'sofubi';
-      if (isSofubi) {
-        renderYogebieV2Char(yogenCtx, YOGEBIE_V2_RIG.yogen, pal, t + duo.phase, true);
-        renderYogebieV2Char(amabieCtx, YOGEBIE_V2_RIG.amabie, pal, t + duo.phase + 1.1, false);
-      } else {
-        renderYogebieChar(yogenCtx, YOGEBIE_RIG.yogen, pal, t + duo.phase, true);
-        renderYogebieChar(amabieCtx, YOGEBIE_RIG.amabie, pal, t + duo.phase + 1.1, false);
-      }
+      renderYogebieChar(yogenCtx, YOGEBIE_RIG.yogen, pal, t + duo.phase, true);
+      renderYogebieChar(amabieCtx, YOGEBIE_RIG.amabie, pal, t + duo.phase + 1.1, false);
 
       const duoFeetY = feetRealY - 4;
-      const spacing = isSofubi ? 44 : 42;
       const yogenRealX = Math.round(duo.x * PIXEL_SCALE);
-      const amabieRealX = Math.round((duo.x - duo.dir * spacing) * PIXEL_SCALE);
+      const amabieRealX = Math.round((duo.x - duo.dir * 42) * PIXEL_SCALE);
 
       // Soft contact shadows
       ctx.fillStyle = 'rgba(10, 12, 24, 0.30)';
@@ -6766,11 +6674,9 @@
       ctx.drawImage(yogenSpriteCanvas, 0, 0, 128, 128, -128, 0, 256, 256);
       ctx.restore();
 
-      // Subtle lucky twinkling sparkles drifting around the rare duo!
+      // Subtle lucky pastel/gold twinkling sparkles drifting around the rare duo!
       const midX = Math.round((yogenRealX + amabieRealX) * 0.5);
-      const sparkCols = isSofubi
-        ? ['#ff6b74', '#66d0ff', '#ffffff', '#c896ff']
-        : ['#fff49c', '#9ef5ff', '#ffb8ef', '#a8ffcf'];
+      const sparkCols = ['#fff49c', '#9ef5ff', '#ffb8ef', '#a8ffcf'];
       for (let i = 0; i < 4; i++) {
         const cyc = (t * 1.4 + i * 0.72) % 1.6;
         const alpha = Math.sin(clamp(cyc / 1.6, 0, 1) * Math.PI) * 0.85;
@@ -8175,7 +8081,10 @@
 
     mainCanvas.addEventListener('click', (e) => {
       const { vx, vy } = canvasClientToVirtual(e.clientX, e.clientY);
-      if (vy >= 0 && vy < 192) {
+      if (isPointInCharacterCloud(vx, vy)) {
+        charCloudState.tapFx = { x: Math.round(vx), y: Math.round(vy), age: 0 };
+        summonYogebieFromCloud(charCloudState.active.kind);
+      } else if (vy >= 0 && vy < 192) {
         rareEvent.skySparkle = { x: Math.round(vx), y: Math.round(vy), age: 0 };
         spawnRareEvent(null, vx, vy);
       } else if (vy >= 242 && vy <= 306 && Math.abs(vx - walker.x) < 26 && !campState.active && !cyborgState.toast) {
@@ -8217,10 +8126,9 @@
           daibutsuEvent.active.x = daibutsuEvent.active.dir === 1 ? 185 : 455;
         }
       }
-      const qDuo = params.get('duo');
-      if (qDuo === '1' || qDuo === '2') {
+      if (params.get('duo') === '1') {
         walker.x = 185;
-        spawnYogebie(true, qDuo === '2' ? 'sofubi' : 'casual');
+        spawnYogebie(true);
         if (yogebieState.active) {
           yogebieState.active.x = 395;
         }
