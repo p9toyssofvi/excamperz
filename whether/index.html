@@ -6398,6 +6398,237 @@
       }
     }
 
+
+    // --- SUPER RARE VISITOR DUO: PIXELIZED YOGEN-CHAN & AMABIE-CHAN (ごく稀に登場！) ---
+    const yogenSpriteCanvas = document.createElement('canvas');
+    yogenSpriteCanvas.width = 128;
+    yogenSpriteCanvas.height = 128;
+    const yogenCtx = yogenSpriteCanvas.getContext('2d');
+    yogenCtx.imageSmoothingEnabled = false;
+
+    const amabieSpriteCanvas = document.createElement('canvas');
+    amabieSpriteCanvas.width = 128;
+    amabieSpriteCanvas.height = 128;
+    const amabieCtx = amabieSpriteCanvas.getContext('2d');
+    amabieCtx.imageSmoothingEnabled = false;
+
+    const YOGEBIE_RIG_RAW = {"palette":["#10101a","#2c92d4","#56c6f6","#98e4ff","#1c1e26","#303440","#525868","#aeb6ca","#e2e8f2","#fcfdff","#0e663a","#189856","#40c47a","#a6101c","#ee1822","#ff6a62","#7022b2","#a23aea","#cc76ff","#cc920c","#f8d418","#fff480","#e86e8c","#ff94ac","#d8a49e","#f8d4d0","#ffeae6","#3eae74","#72e4a4","#b0face","#9c4ab6","#d474e8","#f2a8fc","#420e10","#681818","#94302c"],"yogen":{"w":54,"h":86,"hemY":61,"hipX":31,"upper":["26.A10.3A14.","22.6A7.7A12.","18.5A3JHA.10AGE3A10.","16.AA5JIIH5AJJH4AGFFGEAA9.","15.AIJ7IH4GEHIIHAFG4F3EAA7.","14.3AJ6IHAG4FEHIIHAG3FEIHOF3A5.","12.AAVVTJHH4IHG5FEAHIIHE4FEHNEVT3A3.","11.AVVUUTHPNJIIHAG6FEAJIIHEE3FENEVUVTAA..","10.AV3UTAHNJ3IHAG7FEH3IHAE3FGETUTUTA..","10.AT3UTJIJ4IHAG7FEAJ3IHAE3FEATATAA..","10.AAVUUTJ6IHG9FEH4IHAE3FEAVTAA..","10.AAVUTAJ5IHAG9FEAJ4IHAE3FETTA3.","11.ATTJJ5IHAG11FEJ5IHAEFEFEAA3.","11.3AJ5IHAG12FEH6IHAEAGFEAA..","11.AFAJIHIIHAG13FEAJ6IHAAGEFEA..","11.AEAJHAHHAG14FEAH7IHAEAEAA..","11.AGEH4AG16FEAJ7IHAIEAA..","11.AGEAA3G12FE3FEEAH3IH3IHAHAA3.","11.AGFGG11FEFFEAGFEAECAJIHAH3IJHAA3.","7.3A.AE13FEAGFEAGFEAADB3HAAHHIHAA4.","7.AC4AG12FEAGFEA3EADCB3ADBAAJIHA4.","4.A.AADBA.AG12FEAEEAA4D3C3DCCDBJHAA4.","3.AC3ADB3A3E8FEEAA4D9CBBCCBJHAA4.","3.ABBAADCB3ACAG6FE4DCC3B7CBJHBCBJHA5.","3.AADBABCBAADBAG6FED4CBJHAB5CBJHOABBJIHA4.","..3ABCBADCDDCBAG5FEAD3CBJHONAD4CBJH3ABJIHAA3.",".ACBAABCD5CBG6FEAD3CBJH3AD3CBJHOAIABJIIHA3.",".AABDBAD6CBG6FEAD3CBHO3AD3CBHHN3ABJ3IHAA.","..AABBD7CBG7FED3CBHNNAAD4CBHN3ABJ3IH3A","..4AD6CBAE7FEB3CBJHNAAD4CBHHOADBHIIHAA..",".AACBB7CBPNE6FEADCCBHHNNAD5CBHHADBAJHAA3.","..4AB6CBPNAG5FEAD3CBHHDDB3CBBCD4BAJHHAA..","3.4A4BCCBPN8FEBCCBXWCCBA3BOADBXXWDBH3A3.","7.3AOBBPNAAE6FEABB3XWDBONPPONDB3WBAHAA4.","8.AOOPNNADBAE6FEAB3WDCBXW3NDCC3DBIAA5.","8.AANNADDCCBAE4FE3ACBDCCBWXXWND4CBJHA6.","9.4AB4CDBEEFEEASSQABBCCB3WD3CBBIHA7.","13.AB5CBAEAARQRRSQABBC3D4BSQ6A4.","14.AB5CDB4ASQRRSQA4BAASSRQ3ADBAA3.","15.ABB4CBAARSQASQRRQ3A3SRRQ3ADCCDBA..","16.AAB4CBMKQRSQASQR3S4RQQAAD4CBA..","17.AABBCBAMKAQRRSQASQ5RQAQACB4CBA..","19.AABBMLLKAQ3RSQASQQ3RQQ3AD3CBAA.","18.5AM3LKAQ4RSQAA3QALAA5CBAA.","17.AAMKAMKKLLKOA8QAALAMKAAD3CBA..","17.AAMLMKAAKKPNMK6A3MLMK3AD3CBA..","16.AACK3LMKAANMLLM3KMM4LKADDB4CBA..","15.AADBAM3LKAAM3LKAIH4KLLKDCBADCCBAA..","7.4A..AADDCCBM3LKAM4LKAGE3JHKLKDCCD3CBA3.","6.AADB3ADD4CBKLLKAAM5LKEEHIHGEMKD6CBA3.","3.4ADCC3D6CBAKKAOM7LKEEHFEMLKD5CBAA3.",".3A3D9C3B3APPNM8LKEEMMLLKB5CBA4.","ACDD9C3B6ANNAKK8LMM4LKA5BAA4.","AA4B6CB4A5.ANNAA6K5L4K7A5.",".5AB4CBAA9.AA4GE3A5K5A.3A7.","23.AAG4F10GEAA11.","23.AAG14FEAA11.","23.AG15FEA12.","23.AG15FEA12.","22.AAG15FEA12.","22.AA3E13FEAA11.","22.H4A5EFF7EAA11.","25.3A.3AEE9A11.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54.","54."]},"amabie":{"w":48,"h":90,"hemY":64,"hipX":27,"upper":["18.3A27.","15.4Af5A23.","14.AAfAgfeAAf3A21.","12.3Agfg3feefe4A19.","12.3Agf4eAA3egeA19.","11.AAggfeAA5dbAefeA18.","11.AAgfeAdd6cdbeeAA17.","11.AAgedd9cbAee3A15.","11.AAed12cbAU7A6.3A..","11.3Ad12cbUU4VT4A3.4A..","11.AAd3cbb9cbV5UVVTAA.AAOAA..","11.Ad3cbJHd8cbV8UT3APNAA..","10.Ad4cbHHdbb3c3bAV9UTAAPNAA..","10.AdccbbONNbPNdcbAAVV10UTPPONAA..","9.AAdcbI4dbPNdcbAV11UTAPOONAA..","9.AAdcbHdccbPONdcbV12UTANOONA3.","10.AbbPNdcbPONdcbV14UTA3NA3.","10.AAbNNdbbPONdbAV15UVT4A..","11.AAcbbAONNcbAV18UVVTA..","12.4Ac3bAVV21UTAA.","12.AA4VTVV19UT4UTA.","12.AAVUUTOT19UTAT3UTA.","12.AV3UTPNVUT6UTT9UTAVUUTA.","12.AVU3TNNVTA4TUTAAV7UTAATUUTA.","12.AVTPNTVVUT5ATTZA8TUTAAVUTA.","12.AVTNONVUUTAZAZAaaZ6aYAATTaYVUTA.","12.AVUTNU4TAAaYa10ZY3AaYTTAA.","11.AAVUUTA3aYAaYAa9ZYPNaaYY3A..","11.AAVUUTa4ZaZYA4Y5ZYAPNaYAYVTA..","11.AAVUUTa5ZY6AY4ZYPONaZaYVTA..","11.AVUUTAa6Z3aYAZAa3ZY3NaZYVUTA..","11.AVUUTAa5ZYYZZYAaa4ZYAIAaZYVUTAA.","11.AVUTaa5ZYAA4Y7Z3aYZYVUUTA.","11.AVTa4Z4YUZ3XWaYY6ZYXYYVUUTAA","11.ATa4ZYA3VUT4WYAA4YZYXXWYV3UTA","11.AAa3ZYVV4UTAZYYZYgeAfAaZYWaYV3UTA","10.AAa3ZYAV6UVVTAaYefgeAaZZaYAV3UTA","10.Aa3ZYAU3T6UTAaYAefea3ZYYV4UTA","10.AY3ZYAOAACTTU3TAaZZYAea3ZYAAV4UTA","10.AAYZZYPONCCBATAACAYZZ7YUAV4UTAA","10.3AYZYPNZADCBAICCBAaY6AUAV5UTA.","10.AAUAYOONYD3CBAI3BYZYDBZiAAUT4UTAA.","10.AAVVTANNYD4CBAIHBAYABZjhADDB4TAA..","10.AAVUUT3AD5CBAHHAOAZAhAD3CB4A3.","10.AAV3UTCBB5CBOPPNAAOjhD4CBUTAA3.","10.AAV4UTAA4BCCB3NAOAhADCBCBaYTA4.","10.AAV5U3VTAADCCBAAOAiADCBADBaZYAA3.","10.AAV9UTAD3CBPNjh3CBABaYZZYA3.","11.AV8UTAiD3CBNAhOADCBAAYAYZYA3.","11.AT7UTTiABBCCBAiAPNDCCBUACBYYA3.","11.AAV5UTAjihAABBAjhAPNDCCBA3PNAA3.","12.AT5UTj3ijjhAjhDBNADCCBA4NA4.","12.AAT3UTAj5ihAhADBAD3CBAaYCAA4.","13.AATUUTAj6ihAADCD4BAZZYAA5.","14.AA3T9ihA3B4PNAaYAA5.","15.3ATAhh5ihA4P5ONYY3A4.","16.6A6hAP8ONAaaYA4.","19.AAPPNAPNAP10ONYYAA4.","19.AP3OPOOP11ON3A5.","18.AAP19ONA6.","18.AP7ON12ONAA5.","14.A4.POON3ONAP12ONAA4.","19.3NAPOONAP12ONNA4.","21.NN4OP9ONONN3A4.","23.14NAN3A6.","29.A.4A3.AA8.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48."],"tail":["48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","10.4A.4A29.","9.AAge3Agge6c23.","7.3Agff3g3fge4c23.","6.AAgg3f3effee3Acc23.","5.AAgff3e3AeeAAdbAcc23.","4.AAgfeeA9dcbAcc23.","3.AAgfeAdd8cbcbAcc23.","3.AgfeAd9cbAdbAbb23.","3.AeeAd11cdc4b23.",".5Afb4c10b26.",".AfggeAAbcbb10A26.",".AAgffgeAb3A35.","..AeffefeAA37.","..AAeeAeAA38.","3.6A39.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48.","48."]}};
+
+    const YOGEBIE_RIG = {
+      pal: YOGEBIE_RIG_RAW.palette,
+      yogen: {
+        w: YOGEBIE_RIG_RAW.yogen.w,
+        h: YOGEBIE_RIG_RAW.yogen.h,
+        hemY: YOGEBIE_RIG_RAW.yogen.hemY,
+        hipX: YOGEBIE_RIG_RAW.yogen.hipX,
+        upper: decodeBearLayer(YOGEBIE_RIG_RAW.yogen.upper, YOGEBIE_RIG_RAW.yogen.w, YOGEBIE_RIG_RAW.yogen.h),
+        tail: null,
+      },
+      amabie: {
+        w: YOGEBIE_RIG_RAW.amabie.w,
+        h: YOGEBIE_RIG_RAW.amabie.h,
+        hemY: YOGEBIE_RIG_RAW.amabie.hemY,
+        hipX: YOGEBIE_RIG_RAW.amabie.hipX,
+        upper: decodeBearLayer(YOGEBIE_RIG_RAW.amabie.upper, YOGEBIE_RIG_RAW.amabie.w, YOGEBIE_RIG_RAW.amabie.h),
+        tail: decodeBearLayer(YOGEBIE_RIG_RAW.amabie.tail, YOGEBIE_RIG_RAW.amabie.w, YOGEBIE_RIG_RAW.amabie.h),
+      },
+    };
+
+    const yogebieState = {
+      active: null, // null | { x, dir, speed, phase }
+      nextCheckIn: 75 + Math.random() * 85, // long quiet interval before first rare roll
+      lastDir: -1,
+    };
+
+    function spawnYogebie(forced = false) {
+      const dir = forced ? 1 : (Math.random() < 0.5 ? 1 : -1);
+      yogebieState.lastDir = dir;
+      yogebieState.active = {
+        dir,
+        x: dir === 1 ? -46 : VW + 46,
+        speed: 24.5,
+        phase: Math.random() * Math.PI * 2,
+      };
+      showToast('✦ 超レア！ヨゲンちゃん＆アマビエちゃんが橋を歩いている…！');
+    }
+
+    function updateYogebie(dt) {
+      if (!yogebieState.active) {
+        yogebieState.nextCheckIn -= dt;
+        if (yogebieState.nextCheckIn <= 0) {
+          // Low probability rare spawn (22% chance each cycle, and only when bridge isn't busy)
+          if (!littleGirlState.active && !cyborgState.active && Math.random() < 0.22) {
+            spawnYogebie(false);
+          } else {
+            yogebieState.nextCheckIn = 55 + Math.random() * 55;
+          }
+        }
+        return;
+      }
+
+      const duo = yogebieState.active;
+      duo.x += duo.dir * duo.speed * dt;
+      if ((duo.dir === 1 && duo.x > VW + 98) || (duo.dir === -1 && duo.x < -98)) {
+        yogebieState.active = null;
+        yogebieState.nextCheckIn = 85 + Math.random() * 95;
+      }
+    }
+
+    const YOGEBIE_SHOE_SHAPE = [
+      '.0000000....',
+      '0RRRRH000...',
+      '0RRWWRRR00..',
+      '0RRWWRRWW00.',
+      '0RRRRRRWWW00',
+      '0WWWWWWWWWW0',
+      '.0000000000.',
+    ];
+
+    function renderYogebieChar(ctx, rig, pal, t, isYogen) {
+      ctx.clearRect(0, 0, 128, 128);
+      const yPal = YOGEBIE_RIG.pal;
+      const w = rig.w, h = rig.h;
+      const ox = Math.round(64 - rig.hipX);
+      const oy = 121 - h; // Sneaker soles align cleanly at y = 120..121 (feetRealY baseline!)
+
+      const phase = t * (isYogen ? 6.4 : 5.8);
+      const stride = Math.sin(phase);
+      const strideCos = Math.cos(phase);
+      const bob = Math.round(-Math.abs(stride) * (isYogen ? 2.2 : 1.6));
+
+      function drawLayer(data, dyOff) {
+        for (let y = 0; y < h; y++) {
+          const py = oy + y + dyOff;
+          const rowOff = y * w;
+          let x = 0;
+          while (x < w) {
+            const v = data[rowOff + x];
+            if (v < 0) { x++; continue; }
+            let xEnd = x + 1;
+            while (xEnd < w && data[rowOff + xEnd] === v) xEnd++;
+            ctx.fillStyle = yPal[v];
+            ctx.fillRect(ox + x, py, xEnd - x, 1);
+            x = xEnd;
+          }
+        }
+      }
+
+      // 1. Amabie-chan's wagging mint-green & purple-frilled scaly tail behind her skirt
+      if (rig.tail) {
+        const tailWag = Math.round(Math.sin(phase + 0.6) * 1.4);
+        drawLayer(rig.tail, bob + tailWag);
+      }
+
+      // 2. Smooth hip-pivoted animated legs + white socks + bright red sneakers!
+      function drawLeg(hx, swing, scos, isFar) {
+        const ankleDx = swing * (isYogen ? 7.2 : 6.2);
+        const lift = Math.max(0, scos) * (isYogen ? 3.6 : 2.8);
+        const hy = rig.hemY - 2 + bob;
+        const ay = (h - 8) - lift;
+        const kneeX = hx + ankleDx * 0.50 + (scos > 0 ? 1.5 : 0.3);
+        const kneeY = (hy + ay) * 0.5;
+
+        const skinMid = isYogen ? 2 : 25;
+        const skinSh  = isYogen ? 1 : 24;
+        const skinHi  = isYogen ? 3 : 26;
+        const cSkin   = isFar ? skinSh : skinMid;
+        const cSkinHi = isFar ? skinMid : skinHi;
+        const cSock   = isFar ? 7 : 9;
+        const cSockSh = 7;
+        const cRed    = isFar ? 13 : 14;
+        const cRedHi  = isFar ? 14 : 15;
+        const cSole   = isFar ? 8 : 9;
+        const sockThreshold = isYogen ? 0.64 : 0.54;
+
+        const steps = 22;
+        for (let s = 0; s <= steps; s++) {
+          const u = s / steps;
+          const inv = 1 - u;
+          const ix = Math.round(inv * inv * hx + 2 * inv * u * kneeX + u * u * (hx + ankleDx));
+          const iy = Math.round(inv * inv * hy + 2 * inv * u * kneeY + u * u * ay);
+          const isSock = u > sockThreshold;
+          const isCuff = Math.abs(u - sockThreshold) < 0.05;
+          for (let dx = -3; dx <= 3; dx++) {
+            let cv;
+            if (Math.abs(dx) === 3 || isCuff) cv = 0;
+            else if (isSock) cv = dx >= 1 ? cSockSh : cSock;
+            else cv = dx <= -1 ? cSkinHi : cSkin;
+            ctx.fillStyle = yPal[cv];
+            ctx.fillRect(ox + ix + dx, oy + iy, 1, 1);
+          }
+        }
+
+        const fx = Math.round(hx + ankleDx);
+        const fy = Math.round(ay);
+        for (let sy = 0; sy < YOGEBIE_SHOE_SHAPE.length; sy++) {
+          const row = YOGEBIE_SHOE_SHAPE[sy];
+          for (let sx = 0; sx < row.length; sx++) {
+            const ch = row[sx];
+            if (ch === '.') continue;
+            const cv = ch === '0' ? 0 : (ch === 'R' ? cRed : (ch === 'H' ? cRedHi : cSole));
+            ctx.fillStyle = yPal[cv];
+            ctx.fillRect(ox + fx - 4 + sx, oy + fy + sy, 1, 1);
+          }
+        }
+      }
+
+      drawLeg(rig.hipX + 3.5, -stride, -strideCos, true);
+      drawLeg(rig.hipX - 3.5, stride, strideCos, false);
+
+      // 3. Pixel-faithful upper body on top of hips
+      drawLayer(rig.upper, bob);
+
+      // Subtle environmental tint so vivid colors stay crisp at day, sunset & night
+      applySpriteTint(ctx, 128, 128, pal.ambient, pal.ambientAmt * 0.26);
+    }
+
+    function drawYogebieOnMain(ctx, pal, t, feetRealY) {
+      const duo = yogebieState.active;
+      if (!duo) return;
+
+      renderYogebieChar(yogenCtx, YOGEBIE_RIG.yogen, pal, t + duo.phase, true);
+      renderYogebieChar(amabieCtx, YOGEBIE_RIG.amabie, pal, t + duo.phase + 1.1, false);
+
+      const duoFeetY = feetRealY - 4;
+      const yogenRealX = Math.round(duo.x * PIXEL_SCALE);
+      const amabieRealX = Math.round((duo.x - duo.dir * 42) * PIXEL_SCALE);
+
+      // Soft contact shadows
+      ctx.fillStyle = 'rgba(10, 12, 24, 0.30)';
+      ctx.fillRect(amabieRealX - 30, duoFeetY - 4, 60, 8);
+      ctx.fillRect(yogenRealX - 32, duoFeetY - 4, 64, 8);
+
+      // Draw Amabie-chan (trailing slightly behind Yogen-chan)
+      ctx.save();
+      ctx.translate(amabieRealX, duoFeetY - 242);
+      if (duo.dir === -1) ctx.scale(-1, 1);
+      ctx.drawImage(amabieSpriteCanvas, 0, 0, 128, 128, -128, 0, 256, 256);
+      ctx.restore();
+
+      // Draw Yogen-chan (leading the cheerful duo!)
+      ctx.save();
+      ctx.translate(yogenRealX, duoFeetY - 242);
+      if (duo.dir === -1) ctx.scale(-1, 1);
+      ctx.drawImage(yogenSpriteCanvas, 0, 0, 128, 128, -128, 0, 256, 256);
+      ctx.restore();
+
+      // Subtle lucky pastel/gold twinkling sparkles drifting around the rare duo!
+      const midX = Math.round((yogenRealX + amabieRealX) * 0.5);
+      const sparkCols = ['#fff49c', '#9ef5ff', '#ffb8ef', '#a8ffcf'];
+      for (let i = 0; i < 4; i++) {
+        const cyc = (t * 1.4 + i * 0.72) % 1.6;
+        const alpha = Math.sin(clamp(cyc / 1.6, 0, 1) * Math.PI) * 0.85;
+        if (alpha < 0.1) continue;
+        const sx = midX + Math.round(Math.sin(t * 1.2 + i * 2.1) * 95);
+        const sy = duoFeetY - 125 - Math.round(cyc * 58) + (i % 2) * 26;
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = sparkCols[i];
+        ctx.fillRect(sx - 2, sy - 6, 4, 12);
+        ctx.fillRect(sx - 6, sy - 2, 12, 4);
+      }
+      ctx.globalAlpha = 1;
+    }
+
     /* =========================================================================
        8. MULTI-LAYER PIXEL ART BACKGROUND RENDERER (640×360 -> 1920×1080)
     ========================================================================= */
@@ -7220,6 +7451,7 @@
         campState.shibaOffsetX += (targetShibaDist - campState.shibaOffsetX) * Math.min(1, dt * 5.0);
       }
       updateCyborgAndToast(dt);
+      updateYogebie(dt);
       updateMobileCamera(dt);
 
       const pal = getScenePalette(state.smoothHour, state.weatherKind);
@@ -7313,6 +7545,11 @@
         if (lg.dir === -1) mainCtx.scale(-1, 1);
         mainCtx.drawImage(littleGirlSpriteCanvas, 0, 0, 128, 128, -128, 0, 256, 256);
         mainCtx.restore();
+      }
+
+      // 1B. Super Rare Visitor Duo: Pixelized Yogen-chan & Amabie-chan!
+      if (yogebieState.active) {
+        drawYogebieOnMain(mainCtx, pal, t, feetRealY);
       }
 
       // 2. Very Rare Opposite-Direction Visitor: Pixelated Cyborg "Slyllly"!
@@ -7822,6 +8059,13 @@
         spawnDaibutsu(320, qRiver);
         if (qRiver === 'carrier' && daibutsuEvent.active) {
           daibutsuEvent.active.x = daibutsuEvent.active.dir === 1 ? 185 : 455;
+        }
+      }
+      if (params.get('duo') === '1') {
+        walker.x = 185;
+        spawnYogebie(true);
+        if (yogebieState.active) {
+          yogebieState.active.x = 395;
         }
       }
       if (params.get('toast') === '1') {
