@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0d1220" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>ノスタルジック・ピクセル天気予報 | Pixel Weather</title>
+  <title>明日のお天気なぁに</title>
   <meta name="description" content="Open-Meteo APIと1920×1080高精細ピクセルアート背景で1週間の天気と移ろう時間帯を楽しむノスタルジック天気予報アプリ。" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23182344'/%3E%3Crect x='5' y='4' width='6' height='6' fill='%23ffd966'/%3E%3Crect x='3' y='9' width='10' height='4' fill='%23eef4ff'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -2220,7 +2220,7 @@
     };
 
     function spawnRareEvent(forcedType = null, clickVX = null, clickVY = null) {
-      const types = ['ufo', 'godzilla', 'ghidorah'];
+      const types = ['ufo', 'godzilla', 'ghidorah', 'meteor', 'supergirl', 'airplane'];
       let type = forcedType;
       if (!type) {
         const pool = types.filter(t => t !== rareEvent.lastType);
@@ -2256,7 +2256,7 @@
           phaseT: 0,
         };
         showToast('✦ 遠景のビル群の向こうに巨大怪獣の影…！');
-      } else {
+      } else if (type === 'ghidorah') {
         rareEvent.active = {
           type: 'ghidorah',
           dir,
@@ -2268,6 +2268,50 @@
           zapTimer: 1.8,
         };
         showToast('✦ 黄金の三つ首怪獣が空を横切る…！');
+      } else if (type === 'meteor') {
+        const mDir = dir;
+        const startX = mDir === 1
+          ? clamp((clickVX != null ? clickVX - 130 : 40 + Math.random() * 140), 10, 260)
+          : clamp((clickVX != null ? clickVX + 130 : VW - 40 - Math.random() * 140), 380, VW - 10);
+        rareEvent.active = {
+          type: 'meteor',
+          dir: mDir,
+          x: startX,
+          y: -18,
+          vx: mDir * 86,
+          vy: 54,
+          t: 0,
+          impacted: false,
+          impactAge: 0,
+          impactX: 320,
+          trail: [],
+        };
+        showToast('✦ 空を引き裂いて巨大な隕石が落下していく…！');
+      } else if (type === 'supergirl') {
+        rareEvent.active = {
+          type: 'supergirl',
+          dir,
+          x: dir === 1 ? -54 : VW + 54,
+          baseY: clickVY ? clamp(clickVY, 32, 86) : (38 + Math.random() * 44),
+          y: 54,
+          t: 0,
+          speed: 78,
+          sparks: [],
+        };
+        showToast('✦ 空をスーパーガールが颯爽と飛んでいく…！');
+      } else {
+        // airplane
+        rareEvent.active = {
+          type: 'airplane',
+          dir,
+          x: dir === 1 ? -72 : VW + 72,
+          baseY: clickVY ? clamp(clickVY, 26, 78) : (32 + Math.random() * 42),
+          y: 44,
+          t: 0,
+          speed: 42,
+          contrails: [],
+        };
+        showToast('✦ 飛行機雲を引いて飛行機が遠くの空を飛んでいく…');
       }
       rareEvent.nextAutoSpawn = 30 + Math.random() * 28;
     }
@@ -2339,6 +2383,78 @@
         ev.y = ev.baseY + Math.sin(ev.t * 3.4) * 6;
         ev.zapTimer -= dt;
         if (ev.zapTimer < -0.55) ev.zapTimer = 2.0 + Math.random() * 1.4;
+        if ((ev.dir === 1 && ev.x > VW + 110) || (ev.dir === -1 && ev.x < -110)) {
+          rareEvent.active = null;
+        }
+      } else if (ev.type === 'meteor') {
+        if (!ev.impacted) {
+          ev.x += ev.vx * dt;
+          ev.y += ev.vy * dt;
+          // Emit blazing ember & smoke trail puffs
+          if (Math.random() < 0.85) {
+            ev.trail.push({
+              x: ev.x + (Math.random() - 0.5) * 6,
+              y: ev.y + (Math.random() - 0.5) * 5,
+              vx: -ev.vx * 0.14 + (Math.random() - 0.5) * 14,
+              vy: -ev.vy * 0.14 - 4 + (Math.random() - 0.5) * 10,
+              age: 0,
+              maxAge: 0.7 + Math.random() * 0.55,
+              kind: Math.random() < 0.65 ? 'fire' : 'smoke',
+              size: Math.random() < 0.4 ? 4 : 3,
+            });
+          }
+          if (ev.y >= 156 || ev.x < -40 || ev.x > VW + 40) {
+            ev.impacted = true;
+            ev.impactAge = 0;
+            ev.impactX = clamp(ev.x, 40, VW - 40);
+          }
+        } else {
+          ev.impactAge += dt;
+          if (ev.impactAge >= 1.55) {
+            rareEvent.active = null;
+          }
+        }
+        for (let i = ev.trail.length - 1; i >= 0; i--) {
+          const p = ev.trail[i];
+          p.age += dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.age >= p.maxAge) ev.trail.splice(i, 1);
+        }
+      } else if (ev.type === 'supergirl') {
+        ev.x += ev.dir * ev.speed * dt;
+        ev.y = ev.baseY + Math.sin(ev.t * 3.2) * 4.5;
+        if (Math.random() < 0.55) {
+          ev.sparks.push({
+            x: ev.x - ev.dir * 20,
+            y: ev.y + (Math.random() - 0.5) * 8,
+            age: 0,
+            maxAge: 0.48,
+            col: Math.random() < 0.5 ? '#ffe77a' : '#ff5e6c',
+          });
+        }
+        for (let i = ev.sparks.length - 1; i >= 0; i--) {
+          ev.sparks[i].age += dt;
+          if (ev.sparks[i].age >= ev.sparks[i].maxAge) ev.sparks.splice(i, 1);
+        }
+        if ((ev.dir === 1 && ev.x > VW + 80) || (ev.dir === -1 && ev.x < -80)) {
+          rareEvent.active = null;
+        }
+      } else if (ev.type === 'airplane') {
+        ev.x += ev.dir * ev.speed * dt;
+        ev.y = ev.baseY - ev.t * 1.1; // gentle climb
+        if (ev.contrails.length === 0 || Math.abs(ev.x - ev.contrails[ev.contrails.length - 1].x) > 3.5) {
+          ev.contrails.push({
+            x: ev.x - ev.dir * 16,
+            y: ev.y + 4,
+            age: 0,
+            maxAge: 5.5,
+          });
+        }
+        for (let i = ev.contrails.length - 1; i >= 0; i--) {
+          ev.contrails[i].age += dt;
+          if (ev.contrails[i].age >= ev.contrails[i].maxAge) ev.contrails.splice(i, 1);
+        }
         if ((ev.dir === 1 && ev.x > VW + 110) || (ev.dir === -1 && ev.x < -110)) {
           rareEvent.active = null;
         }
@@ -2978,6 +3094,350 @@
       ctx.restore();
     }
 
+    // --- NEW SKY RARE EVENT 4: SFC FF6 METEOR / METEORITE FALL (隕石の落下) ---
+    const meteorSpriteCanvas = document.createElement('canvas');
+    meteorSpriteCanvas.width = 72;
+    meteorSpriteCanvas.height = 72;
+    const meteorCtx = meteorSpriteCanvas.getContext('2d');
+
+    function renderMeteorSprite(ev) {
+      const c = meteorCtx;
+      c.clearRect(0, 0, 72, 72);
+      const cx = 42, cy = 42;
+
+      // Trailing plasma flame cone streaming diagonally up-left (canonical dir=+1 falling down-right!)
+      for (let i = 0; i < 30; i++) {
+        const f = i / 30;
+        const tx = cx - Math.round(i * 1.15);
+        const ty = cy - Math.round(i * 0.72) + Math.round(Math.sin(ev.t * 22 + i * 0.6) * (1.8 * f));
+        const r = Math.max(2, Math.round((1 - f * 0.78) * 14));
+        const col = f < 0.28 ? '#fff7bd' : (f < 0.56 ? '#ffaa2b' : (f < 0.82 ? '#e84118' : '#7a1924'));
+        fillPixelCircle(c, tx, ty, r, col);
+      }
+
+      // White-hot atmospheric entry shockwave rim on leading bottom-right edge!
+      fillSfcEllipse(c, cx + 2, cy + 2, 13, 12, '#fffce0', '#ffd44a', '#ff641c', 'dither');
+
+      // Jagged volcanic asteroid rock core with glowing molten magma fissures
+      fillSfcEllipse(c, cx - 1, cy - 1, 11, 10, '#a66b5c', '#6e3f41', '#382028', 'scale');
+      // Craters & rocky ridges
+      fillPixelCircle(c, cx - 5, cy - 4, 3, '#382028');
+      px(c, cx - 4, cy - 5, '#c48a78');
+      fillPixelCircle(c, cx + 1, cy - 5, 2, '#382028');
+      fillPixelCircle(c, cx - 4, cy + 3, 2.5, '#382028');
+      // Glowing molten magma cracks across asteroid
+      bresenhamLine(c, cx - 6, cy - 1, cx + 4, cy + 3, '#ff681c');
+      bresenhamLine(c, cx - 2, cy - 6, cx + 3, cy + 1, '#ffd44a');
+      px(c, cx + 3, cy + 2, '#fffde6');
+      px(c, cx - 1, cy, '#ffe375');
+
+      applySfcOutline(c, 72, 72, [28, 12, 18, 220], [120, 32, 18, 200]);
+    }
+
+    function drawMeteorOnMain(ctx, ev) {
+      // 1. Streaming fire & smoke pixel trail across the sky
+      for (const p of ev.trail) {
+        const f = p.age / p.maxAge;
+        const a = clamp(1 - f, 0, 1);
+        const pxX = Math.round(p.x * PIXEL_SCALE);
+        const pxY = Math.round(p.y * PIXEL_SCALE);
+        const sz = Math.round(p.size * 2 * (1 - f * 0.35));
+        if (p.kind === 'fire') {
+          ctx.fillStyle = f < 0.35
+            ? `rgba(255, 240, 140, ${a.toFixed(2)})`
+            : (f < 0.7 ? `rgba(255, 122, 32, ${(a * 0.9).toFixed(2)})` : `rgba(196, 38, 24, ${(a * 0.75).toFixed(2)})`);
+        } else {
+          ctx.fillStyle = `rgba(92, 82, 98, ${(a * 0.45).toFixed(2)})`;
+        }
+        ctx.fillRect(pxX - (pxX % 2), pxY - (pxY % 2), sz, sz);
+      }
+
+      // 2. Blazing falling meteorite sprite!
+      if (!ev.impacted) {
+        renderMeteorSprite(ev);
+        const mx = Math.round(ev.x * PIXEL_SCALE);
+        const my = Math.round(ev.y * PIXEL_SCALE);
+        // Atmospheric fiery aura
+        const grad = ctx.createRadialGradient(mx, my, 8, mx, my, 96);
+        grad.addColorStop(0, 'rgba(255, 248, 190, 0.72)');
+        grad.addColorStop(0.45, 'rgba(255, 120, 32, 0.36)');
+        grad.addColorStop(1, 'rgba(220, 40, 20, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(mx - 96, my - 96, 192, 192);
+
+        ctx.save();
+        ctx.translate(mx, my);
+        if (ev.dir === -1) ctx.scale(-1, 1);
+        ctx.drawImage(meteorSpriteCanvas, 0, 0, 72, 72, -84, -84, 144, 144);
+        ctx.restore();
+      } else {
+        // 3. Dramatic distant horizon impact glow behind the mountains!
+        const frac = clamp(ev.impactAge / 1.55, 0, 1);
+        const alpha = Math.sin((1 - frac) * Math.PI * 0.5);
+        const ix = Math.round(ev.impactX * PIXEL_SCALE);
+        const iy = Math.round(162 * PIXEL_SCALE);
+        const rad = Math.round(110 + frac * 170);
+        const grad = ctx.createRadialGradient(ix, iy, 12, ix, iy, rad);
+        grad.addColorStop(0, `rgba(255, 252, 224, ${(alpha * 0.92).toFixed(2)})`);
+        grad.addColorStop(0.4, `rgba(255, 168, 56, ${(alpha * 0.62).toFixed(2)})`);
+        grad.addColorStop(0.75, `rgba(235, 72, 28, ${(alpha * 0.32).toFixed(2)})`);
+        grad.addColorStop(1, 'rgba(200, 36, 18, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(ix - rad, iy - rad, rad * 2, rad * 2);
+      }
+    }
+
+    // --- NEW SKY RARE EVENT 5: SFC SUPERGIRL FLYING (スーパーガールの飛行) ---
+    const supergirlSpriteCanvas = document.createElement('canvas');
+    supergirlSpriteCanvas.width = 96;
+    supergirlSpriteCanvas.height = 64;
+    const supergirlCtx = supergirlSpriteCanvas.getContext('2d');
+
+    function renderSupergirlSprite(ev, pal) {
+      const c = supergirlCtx;
+      c.clearRect(0, 0, 96, 64);
+
+      const t = ev.t;
+      const skinHi = '#fff2e6', skinMid = '#ffdcc2', skinShade = '#dfa88a';
+      const hairSpec = '#fff6b8', hairHi = '#ffd64d', hairMid = '#e6a622', hairDark = '#a36b12';
+      const blueHi = '#70b4ff', blueMid = '#2466db', blueDark = '#153b8f';
+      const redHi = '#ff6b74', redMid = '#e62232', redDark = '#991220', redDeep = '#5e0a14';
+      const goldHi = '#fff394', goldMid = '#ffc82e', goldDark = '#b87c10';
+
+      const cy = 32;
+
+      // 1. Long Billowing Crimson Cape (赤いマント) waving dynamically behind her!
+      for (let i = 0; i < 48; i++) {
+        const f = i / 48;
+        const cx = 62 - i;
+        const wave = Math.sin(t * 14 - i * 0.24) * (1.8 + f * 4.2);
+        const topY = Math.round(cy - 8 - f * 4 + wave);
+        const h = Math.round(7 + f * 9);
+        rect(c, cx, topY, 2, h, (i % 7 < 2) ? redDark : redMid);
+        rect(c, cx, topY, 2, 2, redHi);
+        rect(c, cx, topY + h - 2, 2, 2, redDeep);
+      }
+
+      // 2. Trailing Hero Legs & Red Boots streaming horizontally!
+      // Far leg (slightly bent knee)
+      for (let i = 0; i < 16; i++) {
+        const lx = 36 - i;
+        const ly = cy + 3 + Math.round(i * 0.12);
+        const isBoot = i > 6;
+        rect(c, lx, ly, 2, 4, isBoot ? redDark : skinShade);
+        if (isBoot && i === 7) rect(c, lx, ly, 2, 4, goldDark);
+      }
+      // Near leg & bright red superhero boot with golden V-trim!
+      for (let i = 0; i < 19; i++) {
+        const lx = 39 - i;
+        const ly = cy + Math.round(Math.sin(i * 0.16) * 1.4);
+        const isBoot = i > 7;
+        rect(c, lx, ly, 2, 4, isBoot ? redMid : skinMid);
+        px(c, lx, ly, isBoot ? redHi : skinHi);
+        if (isBoot && i === 8) rect(c, lx, ly, 2, 4, goldHi);
+      }
+      // Boot heel/toe tip
+      rect(c, 18, cy + 1, 3, 5, redDark);
+      px(c, 18, cy + 1, redHi);
+
+      // 3. Fluttering Crimson Mini-Skirt & Golden Belt!
+      for (let sx = 0; sx < 10; sx++) {
+        const f = sx / 9;
+        const wave = Math.round(Math.sin(t * 13 + sx * 0.5) * 1.1);
+        const topY = cy - 4 - Math.round(f * 2) + wave;
+        const sh = Math.round(9 + f * 3);
+        rect(c, 45 - sx, topY, 2, sh, (sx % 3 === 0) ? redDark : redMid);
+        px(c, 45 - sx, topY, redHi);
+      }
+      // Golden waist belt
+      rect(c, 45, cy - 4, 3, 9, goldMid);
+      rect(c, 45, cy - 3, 2, 3, goldHi);
+
+      // 4. Royal-Blue Bodysuit Torso + Iconic Golden Shield Emblem!
+      fillSfcEllipse(c, 55, cy, 10, 5.5, blueHi, blueMid, blueDark, 'smooth');
+      // Golden diamond chest shield & red S accent!
+      rect(c, 56, cy + 1, 5, 4, goldMid);
+      rect(c, 57, cy + 1, 3, 2, goldHi);
+      px(c, 58, cy + 2, redMid);
+      px(c, 59, cy + 3, redMid);
+
+      // Trailing left arm gracefully angled back at hip
+      for (let i = 0; i < 12; i++) {
+        rect(c, 54 - i, cy + 4 + Math.round(i * 0.2), 2, 3, i < 8 ? blueDark : skinShade);
+      }
+
+      // 5. Extended Heroic Leading Arm punched straight forward!
+      for (let i = 0; i < 18; i++) {
+        const ax = 62 + i;
+        const ay = cy - 4 + Math.round(Math.sin(t * 6) * 0.5);
+        const isSleeve = i < 13;
+        rect(c, ax, ay, 2, 4, isSleeve ? blueMid : skinMid);
+        px(c, ax, ay, isSleeve ? blueHi : skinHi);
+        if (i === 12) rect(c, ax, ay, 2, 4, goldHi); // golden cuff trim!
+      }
+      // Clenched heroic fist at tip
+      rect(c, 80, cy - 5, 5, 5, skinMid);
+      rect(c, 81, cy - 5, 3, 2, skinHi);
+
+      // 6. Flowing Golden-Blonde Hair & Determined Heroine Head!
+      // Streaming golden hair tail flowing back over cape
+      for (let i = 0; i < 18; i++) {
+        const f = i / 18;
+        const hx = 63 - i;
+        const hy = cy - 9 + Math.round(Math.sin(t * 15 - i * 0.35) * (1.2 + f * 2.2) - f * 2);
+        const hh = Math.max(2, Math.round(6 - f * 3));
+        rect(c, hx, hy, 2, hh, i % 4 === 0 ? hairDark : hairMid);
+        px(c, hx, hy, hairHi);
+        if (i < 8) px(c, hx, hy + 1, hairSpec);
+      }
+      // Face & crown
+      fillSfcEllipse(c, 67, cy - 5, 5.5, 5, skinHi, skinMid, skinShade, 'smooth');
+      // Golden bangs & top hair
+      fillSfcEllipse(c, 65, cy - 8, 6, 3.5, hairSpec, hairHi, hairMid, 'smooth');
+      rect(c, 68, cy - 9, 4, 2, hairHi);
+      // Determined bright blue superhero eye + cute smile!
+      rect(c, 69, cy - 6, 2, 2, '#142442');
+      px(c, 70, cy - 6, '#70d6ff');
+      px(c, 71, cy - 3, '#e07a7a');
+
+      applySfcOutline(c, 96, 64, [16, 18, 36, 240], [72, 32, 28, 220]);
+      applySpriteTint(c, 96, 64, pal.ambient, pal.ambientAmt * 0.35);
+    }
+
+    function drawSupergirlOnMain(ctx, ev, pal) {
+      // Shimmering sonic wind streaks & golden/red pixel sparkles behind her!
+      for (const sp of ev.sparks) {
+        const a = clamp(1 - sp.age / sp.maxAge, 0, 1);
+        const sx = Math.round(sp.x * PIXEL_SCALE);
+        const sy = Math.round(sp.y * PIXEL_SCALE);
+        ctx.globalAlpha = a;
+        ctx.fillStyle = sp.col;
+        ctx.fillRect(sx - (sx % 2), sy - (sy % 2), 4, 4);
+      }
+      ctx.globalAlpha = 1;
+
+      renderSupergirlSprite(ev, pal);
+      const gx = Math.round(ev.x * PIXEL_SCALE);
+      const gy = Math.round(ev.y * PIXEL_SCALE);
+
+      // Subtle crisp sonic slipstream lines
+      ctx.save();
+      ctx.translate(gx, gy);
+      if (ev.dir === -1) ctx.scale(-1, 1);
+      ctx.fillStyle = 'rgba(255, 250, 224, 0.38)';
+      ctx.fillRect(-130, -10, 62, 2);
+      ctx.fillRect(-115, 8, 54, 2);
+      ctx.drawImage(supergirlSpriteCanvas, 0, 0, 96, 64, -96, -64, 192, 128);
+      ctx.restore();
+    }
+
+    // --- NEW SKY RARE EVENT 6: SFC PASSENGER AIRPLANE WITH CONTRAILS (飛行機) ---
+    const airplaneSpriteCanvas = document.createElement('canvas');
+    airplaneSpriteCanvas.width = 112;
+    airplaneSpriteCanvas.height = 56;
+    const airplaneCtx = airplaneSpriteCanvas.getContext('2d');
+
+    function renderAirplaneSprite(ev, pal) {
+      const c = airplaneCtx;
+      c.clearRect(0, 0, 112, 56);
+
+      const whiteSpec = '#ffffff', whiteHi = '#eef4fc', whiteMid = '#c6d3e6', whiteDark = '#8394ad', whiteDeep = '#4a576e';
+      const stripeBlue = '#1d6fd6', stripeRed = '#e02838';
+      const winCol = pal.winGlow > 0.35 ? '#ffe799' : '#244066';
+      const cy = 32;
+
+      // 1. Far upper wing hint & horizontal tail stabilizer
+      for (let i = 0; i < 16; i++) {
+        rect(c, 58 - i, cy - 4 - Math.round(i * 0.45), 6, 2, whiteDark);
+      }
+      // Tall swept vertical tail fin with retro crimson & gold airline livery!
+      for (let ty = 0; ty < 17; ty++) {
+        const f = ty / 16;
+        const lx = Math.round(14 + f * 12);
+        const w = Math.round(8 + f * 6);
+        const col = ty < 5 ? stripeRed : (ty === 5 ? '#ffd44a' : (ty < 10 ? stripeBlue : whiteHi));
+        rect(c, lx, cy - 18 + ty, w, 1, col);
+        px(c, lx, cy - 18 + ty, ty < 5 ? '#ff6b78' : whiteSpec);
+      }
+
+      // 2. Sleek Cylindrical Passenger Jet Fuselage (x = 16..98)
+      for (let fx = 16; fx <= 98; fx++) {
+        let halfH = 6;
+        if (fx < 30) halfH = Math.max(2, Math.round(2 + ((fx - 16) / 14) * 4));
+        else if (fx > 84) halfH = Math.max(1, Math.round(6 * Math.cos(((fx - 84) / 15) * Math.PI * 0.5)));
+        const topY = cy - halfH;
+        const h = halfH * 2;
+        rect(c, fx, topY, 1, h, whiteHi);
+        if (h >= 4) rect(c, fx, topY, 1, 2, whiteSpec);
+        if (h >= 6) {
+          rect(c, fx, cy + halfH - 3, 1, 2, whiteMid);
+          rect(c, fx, cy + halfH - 1, 1, 1, whiteDark);
+        }
+      }
+      // Retro airline cheatline stripe along fuselage
+      rect(c, 22, cy + 1, 69, 1, stripeBlue);
+      rect(c, 24, cy + 2, 65, 1, stripeRed);
+
+      // Cockpit windshield (dark glass + cyan reflection)
+      rect(c, 86, cy - 4, 6, 3, '#172b4a');
+      rect(c, 87, cy - 4, 3, 1, '#78ccff');
+
+      // Neat row of tiny passenger cabin windows!
+      for (let wx = 34; wx <= 80; wx += 4) {
+        rect(c, wx, cy - 2, 2, 2, winCol);
+      }
+
+      // 3. Swept Near Main Wing & Slung Turbofan Jet Engine Pod!
+      for (let i = 0; i < 20; i++) {
+        const wx = 66 - i;
+        const wy = cy + 2 + Math.round(i * 0.42);
+        const ww = Math.max(4, Math.round(14 - i * 0.45));
+        rect(c, wx - ww, wy, ww, 2, whiteMid);
+        rect(c, wx - ww, wy, ww, 1, whiteSpec);
+      }
+      // Under-wing jet engine nacelle
+      rect(c, 53, cy + 7, 13, 5, whiteDark);
+      rect(c, 54, cy + 7, 11, 2, whiteHi);
+      rect(c, 65, cy + 8, 2, 3, '#1a2436'); // intake
+      rect(c, 51, cy + 8, 2, 3, whiteDeep); // exhaust
+
+      // Blinking Wingtip & Belly Navigation Strobe Lights!
+      const strobe = Math.sin(ev.t * 10) > 0.35;
+      if (strobe) {
+        rect(c, 45, cy + 10, 2, 2, '#ff3344');
+        px(c, 46, cy + 10, '#ffffff');
+        px(c, 20, cy - 18, '#ff4455');
+      }
+
+      applySfcOutline(c, 112, 56, [22, 30, 48, 225], [82, 98, 128, 200]);
+      applySpriteTint(c, 112, 56, pal.ambient, pal.ambientAmt * 0.38);
+    }
+
+    function drawAirplaneOnMain(ctx, ev, pal) {
+      // 1. Dreamy Twin White Pixel Contrails (飛行機雲) trailing smoothly across the sky!
+      for (const ct of ev.contrails) {
+        const f = ct.age / ct.maxAge;
+        const a = clamp((1 - f) * 0.56, 0, 0.56);
+        const cx = Math.round(ct.x * PIXEL_SCALE);
+        const cy = Math.round(ct.y * PIXEL_SCALE);
+        const spread = Math.round(f * 6);
+        const h = Math.round(4 + f * 8);
+        ctx.fillStyle = `rgba(246, 250, 255, ${a.toFixed(2)})`;
+        ctx.fillRect(cx - 5, cy - 4 - spread, 12, h);
+        ctx.fillRect(cx - 5, cy + 10 + spread, 12, h);
+      }
+
+      // 2. Crisp 2× Passenger Airplane Sprite!
+      renderAirplaneSprite(ev, pal);
+      const ax = Math.round(ev.x * PIXEL_SCALE);
+      const ay = Math.round(ev.y * PIXEL_SCALE);
+      ctx.save();
+      ctx.translate(ax, ay);
+      if (ev.dir === -1) ctx.scale(-1, 1);
+      ctx.drawImage(airplaneSpriteCanvas, 0, 0, 112, 56, -112, -56, 224, 112);
+      ctx.restore();
+    }
+
     /* =========================================================================
        6B. VERY RARE RIVER EVENT: SFC FF6 GREAT BUDDHA (川から出現する大仏)
            Emerges very rarely (or secretly on river click) from inside the river,
@@ -2989,13 +3449,22 @@
     const daibutsuCtx = daibutsuSpriteCanvas.getContext('2d');
 
     const daibutsuEvent = {
-      active: null,         // null | { x, phase, phaseT, t, riseProgress, glowAmt, announced }
-      nextAutoSpawn: 90 + Math.random() * 110, // very rare automatic emergence (~1.5–3.3 min)
+      active: null,         // null | { type: 'daibutsu'|'goddess'|'whale'|'carrier', x, dir, phase, phaseT, t, ... }
+      lastType: null,
+      nextAutoSpawn: 90 + Math.random() * 110, // very rare automatic river emergence (~1.5–3.3 min)
       riverClickRipple: null,
     };
 
-    function spawnDaibutsu(clickVx = null) {
+    function spawnDaibutsu(clickVx = null, forcedType = null) {
       if (daibutsuEvent.active) return false;
+      const riverTypes = ['daibutsu', 'goddess', 'whale', 'carrier'];
+      let type = forcedType;
+      if (!type || !riverTypes.includes(type)) {
+        const pool = riverTypes.filter(rt => rt !== daibutsuEvent.lastType);
+        type = pool[Math.floor(Math.random() * pool.length)];
+      }
+      daibutsuEvent.lastType = type;
+
       let x;
       if (typeof clickVx === 'number') {
         x = clamp(Math.round(clickVx), 150, 490);
@@ -3006,7 +3475,43 @@
           ? clamp(Math.round(camCenter + (Math.random() - 0.5) * 44), 165, 475)
           : Math.round(185 + Math.random() * 270);
       }
+
+      if (type === 'carrier') {
+        const dir = Math.random() > 0.5 ? 1 : -1;
+        daibutsuEvent.active = {
+          type: 'carrier',
+          dir,
+          x: dir === 1 ? -128 : VW + 128,
+          speed: 32,
+          t: 0,
+          jetLaunched: false,
+          jet: null,
+          announced: true,
+        };
+        showToast('✦ 巨大な空母がゆっくりと川を通過していく…！');
+        return true;
+      }
+
+      if (type === 'whale') {
+        const dir = Math.random() > 0.5 ? 1 : -1;
+        daibutsuEvent.active = {
+          type: 'whale',
+          dir,
+          x: clamp(x, 165, 475),
+          phase: 'bubbles', // 'bubbles' -> 'rise' -> 'spout' -> 'dive'
+          phaseT: 0,
+          t: 0,
+          riseProgress: 0,
+          spoutDrops: [],
+          announced: false,
+        };
+        showToast('✦ 川の水面が大きくうねりはじめた…！');
+        return true;
+      }
+
+      // 'daibutsu' or 'goddess'
       daibutsuEvent.active = {
+        type,
         x,
         phase: 'bubbles',   // 'bubbles' -> 'rise' -> 'shine' -> 'sink'
         phaseT: 0,
@@ -3015,7 +3520,9 @@
         glowAmt: 0,
         announced: false,
       };
-      showToast('✦ 川の水面が静かに波打ちはじめた…');
+      showToast(type === 'goddess'
+        ? '✦ 川の水面がまばゆく光りはじめた…！'
+        : '✦ 川の水面が静かに波打ちはじめた…');
       return true;
     }
     window.__spawnDaibutsu = spawnDaibutsu;
@@ -3033,7 +3540,7 @@
         if (daibutsuEvent.nextAutoSpawn <= 0) {
           // Very rare ("ごく稀に"): 55% chance when timer fires, otherwise wait again!
           if (Math.random() < 0.55) {
-            spawnDaibutsu(null);
+            spawnDaibutsu(null, null);
             daibutsuEvent.nextAutoSpawn = 160 + Math.random() * 140;
           } else {
             daibutsuEvent.nextAutoSpawn = 60 + Math.random() * 55;
@@ -3044,26 +3551,111 @@
 
       const ev = daibutsuEvent.active;
       ev.t += dt;
-      ev.phaseT += dt;
+      ev.phaseT = (ev.phaseT || 0) + dt;
 
+      if (ev.type === 'carrier') {
+        ev.x += ev.dir * ev.speed * dt;
+        // Launch 1 tiny pixel fighter jet off the catapult near river center!
+        if (!ev.jetLaunched && ((ev.dir === 1 && ev.x > 255) || (ev.dir === -1 && ev.x < 385))) {
+          ev.jetLaunched = true;
+          ev.jet = {
+            x: ev.x + ev.dir * 38,
+            y: 230,
+            vx: ev.dir * 96,
+            vy: -28,
+            age: 0,
+          };
+        }
+        if (ev.jet) {
+          ev.jet.age += dt;
+          ev.jet.x += ev.jet.vx * dt;
+          ev.jet.y += ev.jet.vy * dt;
+          ev.jet.vy -= 14 * dt; // climbs smoothly into sky!
+          if (ev.jet.y < -30 || ev.jet.x < -60 || ev.jet.x > VW + 60) {
+            ev.jet = null;
+          }
+        }
+        if ((ev.dir === 1 && ev.x > VW + 150) || (ev.dir === -1 && ev.x < -150)) {
+          daibutsuEvent.active = null;
+        }
+        return;
+      }
+
+      if (ev.type === 'whale') {
+        // Animate water spout droplets
+        for (let i = ev.spoutDrops.length - 1; i >= 0; i--) {
+          const d = ev.spoutDrops[i];
+          d.age += dt;
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          d.vy += 290 * dt;
+          if (d.age >= d.maxAge) ev.spoutDrops.splice(i, 1);
+        }
+
+        if (ev.phase === 'bubbles') {
+          const dur = 1.4;
+          ev.riseProgress = 0;
+          if (ev.phaseT >= dur) { ev.phase = 'rise'; ev.phaseT = 0; }
+        } else if (ev.phase === 'rise') {
+          const dur = 3.2;
+          const p = clamp(ev.phaseT / dur, 0, 1);
+          ev.riseProgress = 1 - Math.pow(1 - p, 2.2);
+          if (p > 0.22 && !ev.announced) {
+            ev.announced = true;
+            showToast('✦ 川の水面を割って巨大な鯨が姿を現した…！');
+          }
+          if (ev.phaseT >= dur) { ev.phase = 'spout'; ev.phaseT = 0; ev.riseProgress = 1.0; }
+        } else if (ev.phase === 'spout') {
+          const dur = 5.4;
+          ev.riseProgress = 1.0;
+          // Emit sparkling pixel water spout fountain from blowhole!
+          if (ev.phaseT < 4.4 && Math.random() < 0.85) {
+            for (let k = 0; k < 2; k++) {
+              ev.spoutDrops.push({
+                x: (Math.random() - 0.5) * 6,
+                y: 0,
+                vx: (Math.random() - 0.5) * 95,
+                vy: -175 - Math.random() * 85,
+                size: Math.random() < 0.45 ? 5 : 4,
+                col: Math.random() < 0.65 ? '#eefaff' : '#9ee2ff',
+                age: 0,
+                maxAge: 0.95 + Math.random() * 0.4,
+              });
+            }
+          }
+          if (ev.phaseT >= dur) { ev.phase = 'dive'; ev.phaseT = 0; }
+        } else if (ev.phase === 'dive') {
+          const dur = 4.0;
+          const p = clamp(ev.phaseT / dur, 0, 1);
+          const ease = p * p * (3 - 2 * p);
+          ev.riseProgress = 1 - ease;
+          if (ev.phaseT >= dur) {
+            daibutsuEvent.active = null;
+          }
+        }
+        return;
+      }
+
+      // 'daibutsu' or 'goddess' vertical emergence lifecycle
       if (ev.phase === 'bubbles') {
-        const dur = 1.7;
+        const dur = 1.5;
         const p = clamp(ev.phaseT / dur, 0, 1);
         ev.riseProgress = 0;
-        ev.glowAmt = p * 0.28;
+        ev.glowAmt = p * 0.30;
         if (ev.phaseT >= dur) {
           ev.phase = 'rise';
           ev.phaseT = 0;
         }
       } else if (ev.phase === 'rise') {
-        const dur = 4.3;
+        const dur = 3.9;
         const p = clamp(ev.phaseT / dur, 0, 1);
-        // Majestic slow-settling ease-out ascent
         ev.riseProgress = 1 - Math.pow(1 - p, 2.35);
-        ev.glowAmt = 0.28 + p * 0.48;
+        ev.glowAmt = 0.30 + p * 0.48;
         if (p > 0.22 && !ev.announced) {
           ev.announced = true;
-          showToast('✦ 川の中から大仏が静かに姿を現した…！');
+          showToast(ev.type === 'goddess'
+            ? '✦ 光輝く金の斧と銀の斧の女神像が姿を現した…！'
+            : '✦ 川の中から大仏が静かに姿を現した…！');
         }
         if (ev.phaseT >= dur) {
           ev.phase = 'shine';
@@ -3079,9 +3671,8 @@
           ev.phaseT = 0;
         }
       } else if (ev.phase === 'sink') {
-        const dur = 4.2;
+        const dur = 4.0;
         const p = clamp(ev.phaseT / dur, 0, 1);
-        // Peaceful smooth-step descent back beneath the river
         const ease = p * p * (3 - 2 * p);
         ev.riseProgress = 1 - ease;
         ev.glowAmt = (1 - p) * 0.72;
@@ -3354,6 +3945,10 @@
       const ev = daibutsuEvent.active;
       if (!ev) return;
 
+      if (ev.type === 'goddess') { drawGoddessOnMain(ctx, ev, pal, waterlineRealY); return; }
+      if (ev.type === 'whale')   { drawWhaleOnMain(ctx, ev, pal, waterlineRealY);   return; }
+      if (ev.type === 'carrier') { drawCarrierOnMain(ctx, ev, pal, waterlineRealY); return; }
+
       const cx = Math.round(ev.x * PIXEL_SCALE);
       const scale = 2; // crisp 2× pixel art (128×128 -> 256×256 real px!)
       const sprSize = 128 * scale; // 256px
@@ -3512,6 +4107,608 @@
       }
     }
 
+    // --- NEW RIVER EVENT 2: RADIANT GODDESS OF GOLDEN & SILVER AXES (光輝く金の斧と銀の斧の女神像) ---
+    const goddessSpriteCanvas = document.createElement('canvas');
+    goddessSpriteCanvas.width = 128;
+    goddessSpriteCanvas.height = 128;
+    const goddessCtx = goddessSpriteCanvas.getContext('2d');
+
+    function renderGoddessSprite(ev, pal) {
+      const c = goddessCtx;
+      c.clearRect(0, 0, 128, 128);
+
+      // Luminous Celestial Alabaster/Marble + Pure Gold + Pure Silver SFC Palettes
+      const mDeep = '#3d4c6b', mDark = '#6a7fa3', mMid = '#a5bce0', mLight = '#dce9fc', mHi = '#f5faff', mSpec = '#ffffff';
+      const goldDeep = '#734206', goldDark = '#b87612', goldMid = '#f2b824', goldHi = '#ffe878', goldSpec = '#fffce0';
+      const silvDeep = '#354863', silvDark = '#6480a6', silvMid = '#a6c2e3', silvHi = '#e2f0ff', silvSpec = '#ffffff';
+      const sashCyan = '#7de6ff';
+
+      const cx = 64;
+      const sway = Math.round(Math.sin(ev.t * 2.2) * 1.2);
+
+      // 1. ETHEREAL CELESTIAL RIBBON / HAGOROMO (羽衣) arcing behind her shoulders!
+      for (let i = -36; i <= 36; i++) {
+        const f = i / 36;
+        const rx = cx + i;
+        const ry = 44 - Math.round((1 - f * f) * 18) + Math.round(Math.sin(ev.t * 3.2 + i * 0.14) * 2.2);
+        rect(c, rx, ry, 2, 4, Math.abs(i) > 22 ? mMid : mLight);
+        px(c, rx, ry, mSpec);
+        if ((i & 3) === 0) px(c, rx, ry + 1, sashCyan);
+      }
+
+      // 2. CARVED CELESTIAL PEDESTAL BASE & FLOWING CLASSICAL MARBLE ROBES (y = 56..123)
+      fillSfcEllipse(c, cx, 118, 32, 6, mLight, mMid, mDark, 'smooth');
+      rect(c, cx - 28, 116, 56, 2, goldMid);
+      rect(c, cx - 26, 116, 52, 1, goldHi);
+
+      // Long pleated Greek/Goddess marble skirt flaring down to pedestal (y = 70..118)
+      for (let y = 70; y <= 116; y++) {
+        const f = (y - 70) / 46;
+        const hw = Math.round(11 + f * 15);
+        for (let dx = -hw; dx <= hw; dx++) {
+          const pleat = Math.sin((dx / Math.max(1, hw)) * Math.PI * 5 + sway * 0.15);
+          const col = pleat > 0.45 ? mHi : (pleat > -0.15 ? mLight : (pleat > -0.6 ? mMid : mDark));
+          px(c, cx + dx, y, col);
+        }
+      }
+
+      // Draped Classical Bodice & Golden Waist Sash (y = 48..74)
+      fillSfcEllipse(c, cx, 60, 13, 14, mHi, mLight, mMid, 'smooth');
+      // Diagonal draped shawl fold across chest
+      for (let p = 0; p < 3; p++) {
+        bresenhamLine(c, cx - 11, 52 + p * 4, cx + 10, 62 + p * 4, mDark);
+        bresenhamLine(c, cx - 11, 51 + p * 4, cx + 10, 61 + p * 4, mSpec);
+      }
+      // Radiant Golden Waist Belt & Hanging Ribbons!
+      rect(c, cx - 11, 69, 22, 3, goldMid);
+      rect(c, cx - 10, 69, 20, 1, goldHi);
+      rect(c, cx - 2, 70, 4, 3, goldSpec);
+      bresenhamLine(c, cx - 2, 73, cx - 5 + sway, 94, goldMid);
+      bresenhamLine(c, cx + 2, 73, cx + 5 + sway, 94, goldHi);
+
+      // 3. GRACEFUL OUTSTRETCHED ARMS HOLDING THE GOLDEN AXE (Left) & SILVER AXE (Right)!
+      // Right Arm (viewer's left, holding GOLDEN AXE!)
+      bresenhamLine(c, cx - 11, 53, cx - 26, 60, mMid);
+      bresenhamLine(c, cx - 11, 52, cx - 26, 59, mLight);
+      bresenhamLine(c, cx - 11, 51, cx - 26, 58, mHi);
+      bresenhamLine(c, cx - 26, 59, cx - 33, 50, mLight);
+      bresenhamLine(c, cx - 26, 58, cx - 33, 49, mSpec);
+      fillPixelCircle(c, cx - 33, 49, 3, mHi);
+
+      // Left Arm (viewer's right, holding SILVER AXE!)
+      bresenhamLine(c, cx + 11, 53, cx + 26, 60, mMid);
+      bresenhamLine(c, cx + 11, 52, cx + 26, 59, mLight);
+      bresenhamLine(c, cx + 11, 51, cx + 26, 58, mHi);
+      bresenhamLine(c, cx + 26, 59, cx + 33, 50, mLight);
+      bresenhamLine(c, cx + 26, 58, cx + 33, 49, mSpec);
+      fillPixelCircle(c, cx + 33, 49, 3, mHi);
+
+      // --- GLEAMING GOLDEN AXE (金の斧, left side x = 16..38, y = 18..64) ---
+      const gx = cx - 33;
+      // Ornate golden haft
+      rect(c, gx - 1, 24, 3, 40, goldDark);
+      rect(c, gx - 1, 24, 2, 39, goldMid);
+      rect(c, gx - 1, 25, 1, 38, goldHi);
+      rect(c, gx - 2, 62, 5, 3, goldHi); // pommel
+      // Sweeping curved Pure Gold Axe Head!
+      for (let ay = 0; ay < 19; ay++) {
+        const f = Math.abs(ay - 9) / 9;
+        const span = Math.round(13 - f * 4);
+        const y = 21 + ay;
+        rect(c, gx - span, y, span + 4, 1, goldMid);
+        rect(c, gx - span, y, 3, 1, goldSpec);      // razor gleaming golden edge!
+        rect(c, gx - span + 3, y, 3, 1, goldHi);
+        if (ay === 0 || ay === 18) rect(c, gx - span, y, span + 3, 1, goldDark);
+      }
+      // Central golden collar ring
+      rect(c, gx - 2, 27, 5, 6, goldDark);
+      rect(c, gx - 1, 28, 3, 4, goldSpec);
+
+      // --- GLEAMING SILVER AXE (銀の斧, right side x = 90..112, y = 18..64) ---
+      const sx = cx + 33;
+      // Sleek silver-platinum haft
+      rect(c, sx - 1, 24, 3, 40, silvDark);
+      rect(c, sx, 24, 2, 39, silvMid);
+      rect(c, sx, 25, 1, 38, silvHi);
+      rect(c, sx - 2, 62, 5, 3, silvHi);
+      // Sweeping curved Pure Silver Axe Head!
+      for (let ay = 0; ay < 19; ay++) {
+        const f = Math.abs(ay - 9) / 9;
+        const span = Math.round(13 - f * 4);
+        const y = 21 + ay;
+        rect(c, sx - 3, y, span + 4, 1, silvMid);
+        rect(c, sx + span - 2, y, 3, 1, silvSpec);  // razor gleaming silver edge!
+        rect(c, sx + span - 5, y, 3, 1, silvHi);
+        if (ay === 0 || ay === 18) rect(c, sx - 2, y, span + 3, 1, silvDark);
+      }
+      rect(c, sx - 2, 27, 5, 6, silvDark);
+      rect(c, sx - 1, 28, 3, 4, silvSpec);
+
+      // 4. LONG FLOWING CELESTIAL HAIR, SERENE FACE & GOLDEN LAUREL DIADEM (y = 14..52)
+      // Flowing hair behind neck & shoulders
+      fillSfcEllipse(c, cx, 36, 13, 17, mLight, mMid, mDark, 'smooth');
+      // Sculpted noble neck & serene oval face
+      rect(c, cx - 3, 43, 6, 7, mLight);
+      fillSfcEllipse(c, cx, 35, 8.5, 9.5, mSpec, mHi, mLight, 'smooth');
+      // Tranquil benevolent eyes & gentle smile
+      rect(c, cx - 5, 35, 3, 1, mDeep);
+      rect(c, cx + 2, 35, 3, 1, mDeep);
+      px(c, cx, 37, mMid);
+      rect(c, cx - 2, 40, 4, 1, mDark);
+      // Parted flowing bangs & golden laurel diadem crown (月桂冠)!
+      fillSfcEllipse(c, cx - 6, 30, 4.5, 5, mHi, mLight, mMid, 'smooth');
+      fillSfcEllipse(c, cx + 6, 30, 4.5, 5, mHi, mLight, mMid, 'smooth');
+      fillSfcEllipse(c, cx, 24, 10, 5, mSpec, mHi, mLight, 'smooth');
+      // Golden laurel tiara leaves + jewel
+      rect(c, cx - 9, 25, 18, 2, goldMid);
+      rect(c, cx - 8, 24, 16, 1, goldHi);
+      rect(c, cx - 2, 22, 4, 3, goldSpec);
+      px(c, cx, 23, sashCyan);
+
+      applySfcOutline(c, 128, 128, [26, 34, 56, 240], [92, 110, 146, 215]);
+      applySpriteTint(c, 128, 128, pal.ambient, pal.ambientAmt * 0.25); // stays luminously radiant even at night!
+    }
+
+    function drawGoddessOnMain(ctx, ev, pal, waterlineRealY) {
+      const cx = Math.round(ev.x * PIXEL_SCALE);
+      const scale = 2;
+      const sprSize = 128 * scale;
+      const fullHeight = 236;
+      const risePx = Math.round(ev.riseProgress * fullHeight);
+      const drawTopY = waterlineRealY - risePx - 14;
+      const churn = (ev.phase === 'bubbles' || ev.phase === 'rise') ? 1.0 : (ev.phase === 'sink' ? 0.7 : 0.28);
+
+      if (risePx > 2) renderGoddessSprite(ev, pal);
+
+      // A. ABOVE WATERLINE (Clipped cleanly at river waterline!)
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, VW * PIXEL_SCALE, waterlineRealY);
+      ctx.clip();
+
+      // 1. Radiant Vertical Celestial Pillar of Light (光輝く柱) descending from the heavens!
+      if (ev.glowAmt > 0.15) {
+        const beamAlpha = clamp(ev.glowAmt, 0, 1);
+        const beamW = Math.round(132 + Math.sin(ev.t * 3.5) * 14);
+        const pillarGrad = ctx.createLinearGradient(cx - beamW, 0, cx + beamW, 0);
+        pillarGrad.addColorStop(0, 'rgba(255, 246, 185, 0)');
+        pillarGrad.addColorStop(0.28, `rgba(255, 230, 122, ${(0.22 * beamAlpha).toFixed(2)})`);
+        pillarGrad.addColorStop(0.5, `rgba(255, 254, 238, ${(0.42 * beamAlpha).toFixed(2)})`);
+        pillarGrad.addColorStop(0.72, `rgba(176, 232, 255, ${(0.22 * beamAlpha).toFixed(2)})`);
+        pillarGrad.addColorStop(1, 'rgba(176, 232, 255, 0)');
+        ctx.fillStyle = pillarGrad;
+        ctx.fillRect(cx - beamW, 0, beamW * 2, waterlineRealY);
+
+        // Rising golden & silver starlight motes!
+        for (let m = 0; m < 18; m++) {
+          const ph = (ev.t * (0.42 + hash(m * 11.3) * 0.3) + hash(m * 7.1)) % 1;
+          const mx = Math.round(cx + (hash(m * 19.7) - 0.5) * 230 + Math.sin(ev.t * 2.5 + m) * 10);
+          const my = Math.round(waterlineRealY - 10 - ph * 290);
+          const ma = Math.sin(ph * Math.PI) * beamAlpha;
+          ctx.fillStyle = (m % 2 === 0)
+            ? `rgba(255, 238, 130, ${ma.toFixed(2)})`
+            : `rgba(216, 244, 255, ${ma.toFixed(2)})`;
+          ctx.fillRect(mx - (mx % 2), my - (my % 2), 4, 4);
+        }
+      }
+
+      // 2. Draw Radiant Goddess Statue Sprite!
+      if (risePx > 2) {
+        ctx.drawImage(goddessSpriteCanvas, 0, 0, 128, 128, cx - sprSize / 2, drawTopY, sprSize, sprSize);
+
+        // Twin Twinkling 4-Point Star Glints on BOTH the Golden Axe AND Silver Axe!
+        if (ev.glowAmt > 0.4 && risePx > 125) {
+          const gSp = 0.55 + 0.45 * Math.sin(ev.t * 8.5);
+          const sSp = 0.55 + 0.45 * Math.sin(ev.t * 8.5 + Math.PI * 0.7);
+          const drawStarGlint = (gx, gy, intensity, colCore, colRay) => {
+            const arm = Math.round(8 + intensity * 12);
+            ctx.fillStyle = colRay;
+            ctx.fillRect(gx - arm, gy - 1, arm * 2 + 2, 2);
+            ctx.fillRect(gx - 1, gy - arm, 2, arm * 2 + 2);
+            ctx.fillStyle = colCore;
+            ctx.fillRect(gx - 3, gy - 3, 6, 6);
+          };
+          drawStarGlint(cx - 86, drawTopY + 56, gSp, '#ffffff', `rgba(255, 224, 88, ${(gSp * 0.95).toFixed(2)})`);
+          drawStarGlint(cx + 86, drawTopY + 56, sSp, '#ffffff', `rgba(186, 236, 255, ${(sSp * 0.95).toFixed(2)})`);
+        }
+      }
+
+      // 3. Sparkling Waterline Spray
+      const sprayW = Math.round(48 + ev.riseProgress * 110);
+      for (let s = 0; s < Math.round(18 * churn + 6); s++) {
+        const sx = Math.round(cx + (hash(s * 23.1 + Math.floor(ev.t * 8)) - 0.5) * sprayW * 1.4);
+        const sy = Math.round(waterlineRealY - Math.abs(Math.sin(ev.t * 7 + s * 1.9)) * (15 * churn + 3) - 2);
+        ctx.fillStyle = (s % 2 === 0) ? 'rgba(255, 252, 224, 0.88)' : 'rgba(202, 240, 255, 0.78)';
+        ctx.fillRect(sx - (sx % 2), sy - (sy % 2), 4, 4);
+      }
+      ctx.restore();
+
+      // B. BELOW WATERLINE (Dual Gold/Silver Shimmer Reflection + Ripples + Foam)
+      if (risePx > 10) {
+        const reflH = Math.min(54, Math.round(risePx * 0.25));
+        for (let ry = 4; ry < reflH; ry += 4) {
+          const frac = ry / reflH;
+          const wob = Math.round(Math.sin(ev.t * 4.4 + ry * 0.35) * (4 + frac * 8));
+          const rw = Math.round((68 + ev.riseProgress * 92) * (1 - frac * 0.35));
+          // Golden left reflection + Silver right reflection!
+          ctx.fillStyle = `rgba(255, 224, 108, ${((1 - frac) * 0.38 * ev.glowAmt).toFixed(2)})`;
+          ctx.fillRect(cx - rw / 2 + wob, waterlineRealY + ry, Math.round(rw * 0.52), 3);
+          ctx.fillStyle = `rgba(196, 238, 255, ${((1 - frac) * 0.38 * ev.glowAmt).toFixed(2)})`;
+          ctx.fillRect(cx + wob, waterlineRealY + ry, Math.round(rw * 0.52), 3);
+        }
+      }
+      for (let i = 0; i < 3; i++) {
+        const cycle = (ev.t * 0.62 + i / 3) % 1;
+        const rx = Math.round(38 + ev.riseProgress * 66 + cycle * 92);
+        const ry = Math.round(7 + cycle * 21);
+        ctx.strokeStyle = `rgba(244, 250, 255, ${((1 - cycle) * (0.32 + churn * 0.45)).toFixed(2)})`;
+        ctx.lineWidth = cycle < 0.35 ? 3 : 2;
+        ctx.beginPath();
+        ctx.ellipse(cx, waterlineRealY + 3, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      const foamW = Math.round(32 + ev.riseProgress * 62);
+      for (let fx = -foamW; fx <= foamW; fx += 4) {
+        const edge = 1 - Math.abs(fx) / (foamW + 8);
+        ctx.fillStyle = `rgba(240, 252, 255, ${clamp(edge * (0.5 + churn * 0.45), 0.14, 0.94).toFixed(2)})`;
+        ctx.fillRect(cx + fx, waterlineRealY - 2 + Math.round(Math.sin(ev.t * 5 + fx * 0.1) * 2), 4, 3);
+      }
+    }
+
+    // --- NEW RIVER EVENT 3: COLOSSAL WHALE EMERGING & SPOUTING (巨大鯨の出現) ---
+    const whaleSpriteCanvas = document.createElement('canvas');
+    whaleSpriteCanvas.width = 184;
+    whaleSpriteCanvas.height = 112;
+    const whaleCtx = whaleSpriteCanvas.getContext('2d');
+
+    function renderWhaleSprite(ev, pal) {
+      const c = whaleCtx;
+      c.clearRect(0, 0, 184, 112);
+
+      // Deep Oceanic SFC Leviathan/Whale 6-Tone Palette
+      const wDeep = '#101d33', wDark = '#1c365c', wMid = '#2f5a8f', wLight = '#5487ba', wHi = '#8ec2e8', wSpec = '#dff4ff';
+      const bellyDark = '#768ca6', bellyMid = '#b3c7dc', bellyHi = '#e8f3fc';
+
+      // Canonical Whale faces LEFT (head x=24..95, arched massive back x=55..138, giant tail fluke x=138..176!)
+      const bob = Math.round(Math.sin(ev.t * 2.5) * 2.2);
+      const divePitch = ev.phase === 'dive' ? clamp(ev.phaseT / 2.6, 0, 1) : 0;
+
+      // 1. Massive Curved Dorsal Body & Colossal Head Dome!
+      fillSfcEllipse(c, 84, 78 + bob, 58, 30, wLight, wMid, wDark, 'dither');
+      fillSfcEllipse(c, 50, 82 + bob, 34, 24, wLight, wMid, wDark, 'smooth');
+      // Sleek wet sunlit dorsal ridge highlight along the whale's giant back!
+      for (let x = 28; x <= 134; x++) {
+        const f = (x - 81) / 54;
+        const ry = 50 + Math.round(f * f * 22) + bob;
+        rect(c, x, ry, 2, 3, Math.abs(f) < 0.55 ? wHi : wLight);
+        if (Math.abs(f) < 0.35 && ((x & 1) === 0)) px(c, x, ry, wSpec);
+      }
+      // Small dorsal fin ridge along back
+      fillSfcEllipse(c, 118, 56 + bob, 7, 5, wMid, wDark, wDeep, 'smooth');
+      px(c, 116, 52 + bob, wHi);
+
+      // 2. Iconic Pleated Cream/Silver Throat & Giant Curved Mouthline!
+      fillSfcEllipse(c, 58, 94 + bob, 36, 13, bellyHi, bellyMid, bellyDark, 'smooth');
+      // Parallel ventral throat pleats (シロナガスクジラの畝!)
+      for (let pl = 0; pl < 4; pl++) {
+        bresenhamLine(c, 26 + pl * 3, 93 + pl * 3 + bob, 88 - pl * 2, 95 + pl * 3 + bob, bellyDark);
+      }
+      // Sweeping dark gentle mouthline curve
+      bresenhamLine(c, 18, 88 + bob, 44, 86 + bob, wDeep);
+      bresenhamLine(c, 44, 86 + bob, 62, 90 + bob, wDeep);
+      // Gentle Wise Whale Eye + pale barnacle speckles near nose!
+      rect(c, 52, 81 + bob, 4, 3, wDeep);
+      px(c, 53, 81 + bob, '#ffffff');
+      px(c, 26, 76 + bob, bellyHi); px(c, 31, 72 + bob, bellyMid); px(c, 38, 69 + bob, bellyHi);
+
+      // Blowhole ridge on crown (x = 56, y = 55)
+      rect(c, 52, 54 + bob, 7, 2, wDeep);
+      rect(c, 53, 53 + bob, 5, 1, wSpec);
+
+      // 3. Giant Scalloped Pectoral Flipper sweeping gracefully!
+      const finWave = Math.round(Math.sin(ev.t * 3.1) * 3);
+      for (let i = 0; i < 24; i++) {
+        const f = i / 24;
+        const fx = 72 + i;
+        const fy = 88 + Math.round(f * 12) + Math.round(finWave * f) + bob;
+        const fh = Math.max(3, Math.round((1 - f * 0.65) * 10));
+        rect(c, fx, fy, 2, fh, wDark);
+        rect(c, fx, fy, 2, 3, wLight);
+        px(c, fx, fy + fh - 1, bellyHi);
+      }
+
+      // 4. COLOSSAL TWIN-LOBED TAIL FLUKE (尾びれ — lifts dramatically higher during dive!)
+      const tailLift = Math.round(Math.sin(ev.t * 2.2) * 5 + divePitch * 26);
+      // Sweeping tail stock
+      for (let i = 0; i < 30; i++) {
+        const f = i / 30;
+        const tx = 132 + i;
+        const ty = 78 - Math.round(f * (18 + tailLift * 0.8)) + bob;
+        const th = Math.max(5, Math.round((1 - f * 0.65) * 18));
+        rect(c, tx, ty, 2, th, wMid);
+        rect(c, tx, ty, 2, 3, wHi);
+      }
+      // Twin sweeping tail fluke blades!
+      const flukeX = 160, flukeY = 58 - Math.round(tailLift * 0.85) + bob;
+      fillSfcEllipse(c, flukeX - 4, flukeY - 6, 14, 5, wHi, wMid, wDark, 'smooth');
+      fillSfcEllipse(c, flukeX + 8, flukeY + 4, 14, 5, wLight, wDark, wDeep, 'smooth');
+      px(c, flukeX - 15, flukeY - 8, wSpec);
+      px(c, flukeX + 19, flukeY + 5, wHi);
+
+      applySfcOutline(c, 184, 112, [12, 22, 42, 245], [46, 82, 128, 225]);
+      applySpriteTint(c, 184, 112, pal.ambient, pal.ambientAmt * 0.38);
+    }
+
+    function drawWhaleOnMain(ctx, ev, pal, waterlineRealY) {
+      const cx = Math.round(ev.x * PIXEL_SCALE);
+      const scale = 2;
+      const sprW = 184 * scale; // 368px colossal whale!
+      const sprH = 112 * scale; // 224px
+      const risePx = Math.round(ev.riseProgress * 168);
+      const drawTopY = waterlineRealY - risePx - 44;
+      const churn = (ev.phase === 'bubbles' || ev.phase === 'rise' || ev.phase === 'dive') ? 1.0 : 0.45;
+
+      if (risePx > 2) renderWhaleSprite(ev, pal);
+
+      // A. ABOVE WATERLINE (Clipped cleanly at river waterline!)
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, VW * PIXEL_SCALE, waterlineRealY);
+      ctx.clip();
+
+      if (risePx > 2) {
+        ctx.save();
+        ctx.translate(cx, drawTopY);
+        if (ev.dir === 1) ctx.scale(-1, 1); // flip so whale faces right when dir=+1
+        ctx.drawImage(whaleSpriteCanvas, 0, 0, 184, 112, -sprW / 2, 0, sprW, sprH);
+        ctx.restore();
+      }
+
+      // Sparkling Pixel Water Spout Fountain (潮吹き) shooting high from blowhole!
+      if (ev.spoutDrops.length > 0) {
+        const blowX = cx + (ev.dir === 1 ? 74 : -74);
+        const blowY = drawTopY + 108;
+        // Core vertical mist column right above blowhole during active spout
+        if (ev.phase === 'spout' && ev.phaseT < 4.3) {
+          for (let sy = 0; sy < 72; sy += 6) {
+            const w = 6 + Math.round(sy * 0.16);
+            ctx.fillStyle = `rgba(232, 250, 255, ${(0.72 - sy / 115).toFixed(2)})`;
+            ctx.fillRect(blowX - w / 2 + Math.round(Math.sin(ev.t * 14 + sy) * 2), blowY - sy, w, 6);
+          }
+        }
+        for (const d of ev.spoutDrops) {
+          const a = clamp(1 - d.age / d.maxAge, 0, 1);
+          ctx.globalAlpha = a;
+          ctx.fillStyle = d.col;
+          const dx = Math.round(blowX + d.x);
+          const dy = Math.round(blowY + d.y);
+          ctx.fillRect(dx - (dx % 2), dy - (dy % 2), d.size, d.size);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Huge churning white splash plumes at waterline!
+      const sprayW = Math.round(90 + ev.riseProgress * 180);
+      for (let s = 0; s < Math.round(24 * churn + 8); s++) {
+        const sx = Math.round(cx + (hash(s * 29.3 + Math.floor(ev.t * 9)) - 0.5) * sprayW * 1.4);
+        const sy = Math.round(waterlineRealY - Math.abs(Math.sin(ev.t * 8 + s * 1.5)) * (22 * churn + 4) - 2);
+        ctx.fillStyle = (s % 2 === 0) ? 'rgba(238, 252, 255, 0.90)' : 'rgba(168, 224, 246, 0.72)';
+        ctx.fillRect(sx - (sx % 2), sy - (sy % 2), 5, 4);
+      }
+      ctx.restore();
+
+      // B. BELOW WATERLINE (Dark Oceanic Whale Reflection + Wide Ripples + Churning Foam)
+      if (risePx > 12) {
+        const reflH = Math.min(52, Math.round(risePx * 0.30));
+        for (let ry = 4; ry < reflH; ry += 4) {
+          const frac = ry / reflH;
+          const wob = Math.round(Math.sin(ev.t * 4.5 + ry * 0.35) * (5 + frac * 10));
+          const rw = Math.round((130 + ev.riseProgress * 185) * (1 - frac * 0.35));
+          ctx.fillStyle = `rgba(24, 52, 92, ${((1 - frac) * 0.38).toFixed(2)})`;
+          ctx.fillRect(cx - rw / 2 + wob, waterlineRealY + ry, rw, 3);
+        }
+      }
+      for (let i = 0; i < 3; i++) {
+        const cycle = (ev.t * 0.65 + i / 3) % 1;
+        const rx = Math.round(74 + ev.riseProgress * 124 + cycle * 115);
+        const ry = Math.round(8 + cycle * 24);
+        ctx.strokeStyle = `rgba(226, 248, 255, ${((1 - cycle) * (0.34 + churn * 0.48)).toFixed(2)})`;
+        ctx.lineWidth = cycle < 0.35 ? 3 : 2;
+        ctx.beginPath();
+        ctx.ellipse(cx, waterlineRealY + 3, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      const foamW = Math.round(64 + ev.riseProgress * 124);
+      for (let fx = -foamW; fx <= foamW; fx += 4) {
+        const edge = 1 - Math.abs(fx) / (foamW + 10);
+        ctx.fillStyle = `rgba(235, 251, 255, ${clamp(edge * (0.5 + churn * 0.45), 0.14, 0.94).toFixed(2)})`;
+        ctx.fillRect(cx + fx, waterlineRealY - 2 + Math.round(Math.sin(ev.t * 6 + fx * 0.07) * 2), 4, 3);
+      }
+    }
+
+    // --- NEW RIVER EVENT 4: AIRCRAFT CARRIER PASSING THROUGH RIVER (空母の通過) ---
+    const carrierSpriteCanvas = document.createElement('canvas');
+    carrierSpriteCanvas.width = 220;
+    carrierSpriteCanvas.height = 84;
+    const carrierCtx = carrierSpriteCanvas.getContext('2d');
+
+    function renderCarrierSprite(ev, pal) {
+      const c = carrierCtx;
+      c.clearRect(0, 0, 220, 84);
+
+      // Naval Steel-Grey & Flight-Deck SFC FF6 Airship/Battleship Palette
+      const hInk = '#161c29', hDeep = '#273142', hDark = '#3f4e66', hMid = '#5e718c', hLight = '#899eb8', hHi = '#bdcfe3';
+      const deckDark = '#2d3442', deckMid = '#40495c', stripeYel = '#ffd859', stripeWht = '#edf3fc';
+      const redHull = '#a6262e', redHi = '#d43d46';
+      const winGlow = pal.winGlow > 0.35 ? '#ffe794' : '#7ac2f0';
+
+      // Canonical Aircraft Carrier faces RIGHT (bow at x=204, stern at x=16, waterline at y=76!)
+      const wl = 76;
+
+      // 1. MASSIVE ARMORED STEEL HULL + CRIMSON WATERLINE DRAFT STRIPE!
+      for (let y = 52; y <= wl; y++) {
+        const f = (y - 52) / (wl - 52);
+        const xLeft = Math.round(14 + f * 12);
+        const xRight = Math.round(206 - f * 18);
+        const col = y >= wl - 3 ? redHull : (y < 56 ? hLight : (y < 64 ? hMid : hDark));
+        rect(c, xLeft, y, xRight - xLeft, 1, col);
+        if (y === wl - 3) rect(c, xLeft, y, xRight - xLeft, 1, redHi);
+        if (y === 55) rect(c, xLeft, y, xRight - xLeft, 1, hDeep); // deck overhang shadow!
+      }
+      // Armored hull panel ribs, aircraft hangar elevator bay & portholes
+      for (let rx = 38; rx <= 178; rx += 22) {
+        rect(c, rx, 56, 2, 16, hDeep);
+      }
+      rect(c, 92, 59, 22, 11, hDeep); // side aircraft hangar opening!
+      rect(c, 94, 60, 18, 9, '#192130');
+      rect(c, 96, 65, 14, 3, '#38465e');
+
+      // 2. LONG FLAT FLIGHT DECK (飛行甲板, x = 8..210, y = 46..53)
+      rect(c, 8, 49, 202, 4, deckDark);
+      rect(c, 10, 47, 198, 3, deckMid);
+      rect(c, 10, 47, 198, 1, hHi); // bright sunlit deck lip!
+      // Yellow/White Runway Markings & Catapult Tracks!
+      for (let dx = 22; dx <= 194; dx += 12) {
+        rect(c, dx, 48, 6, 1, stripeYel);
+      }
+      rect(c, 16, 49, 186, 1, stripeWht);
+      // Deck safety perimeter posts
+      for (let pxP = 14; pxP <= 202; pxP += 10) {
+        px(c, pxP, 46, hLight);
+      }
+
+      // 3. ISLAND SUPERSTRUCTURE (艦橋), ROTATING RADAR DISH & MAST (x = 122..162, y = 12..47)
+      // Base tower
+      rect(c, 124, 30, 34, 17, hMid);
+      rect(c, 124, 30, 6, 17, hLight);
+      rect(c, 152, 30, 6, 17, hDark);
+      rect(c, 122, 26, 36, 5, hLight);
+      rect(c, 124, 21, 24, 6, hMid);
+      // Armored Bridge Command Windows (glowing warm gold at dusk/night!)
+      rect(c, 126, 27, 28, 2, '#182438');
+      for (let bx = 128; bx <= 150; bx += 4) {
+        rect(c, bx, 27, 2, 2, winGlow);
+      }
+      rect(c, 128, 22, 14, 2, winGlow);
+
+      // Painted Crisp Hull Number "77" on Island Side!
+      rect(c, 134, 34, 5, 1, stripeWht); px(c, 138, 35, stripeWht); px(c, 137, 36, stripeWht); px(c, 136, 37, stripeWht); rect(c, 136, 38, 1, 2, stripeWht);
+      rect(c, 141, 34, 5, 1, stripeWht); px(c, 145, 35, stripeWht); px(c, 144, 36, stripeWht); px(c, 143, 37, stripeWht); rect(c, 143, 38, 1, 2, stripeWht);
+
+      // Lattice Communications Mast + Rotating Radar Dish + Blinking Red Beacon!
+      rect(c, 136, 11, 2, 11, hLight);
+      rect(c, 132, 15, 10, 1, hHi);
+      rect(c, 134, 18, 6, 1, hMid);
+      // Animated Rotating Radar Dish!
+      const radW = Math.max(2, Math.round(Math.abs(Math.cos(ev.t * 3.6)) * 10));
+      rect(c, 137 - Math.floor(radW / 2), 11, radW, 3, hHi);
+      // Blinking aviation beacon on top of mast
+      if (Math.sin(ev.t * 8) > 0.2) {
+        rect(c, 136, 8, 2, 2, '#ff3344');
+        px(c, 137, 8, '#ffffff');
+      }
+      // Secondary aft radar dome
+      fillPixelCircle(c, 151, 23, 3, hHi);
+      px(c, 150, 22, '#ffffff');
+
+      // 4. PARKED MINI PIXEL FIGHTER JETS (艦載機) ON FLIGHT DECK!
+      const jetPositions = [26, 52, 78, 170];
+      for (let ji = 0; ji < jetPositions.length; ji++) {
+        // Hide bow jet once it launches off the catapult!
+        if (ji === 3 && ev.jetLaunched) continue;
+        const jx = jetPositions[ji], jy = 43;
+        rect(c, jx, jy + 2, 14, 2, '#9eb0c9');
+        rect(c, jx + 2, jy + 1, 10, 1, '#dce7f5');
+        rect(c, jx + 9, jy + 1, 3, 1, '#264673'); // canopy
+        rect(c, jx + 1, jy - 1, 3, 3, '#6e809c'); // tail fin
+        px(c, jx + 2, jy - 1, '#e63946');         // squadron red tail tip
+      }
+
+      applySfcOutline(c, 220, 84, [18, 24, 38, 242], [58, 72, 98, 220]);
+      applySpriteTint(c, 220, 84, pal.ambient, pal.ambientAmt * 0.38);
+    }
+
+    function drawCarrierOnMain(ctx, ev, pal, waterlineRealY) {
+      const cx = Math.round(ev.x * PIXEL_SCALE);
+      const scale = 2;
+      const sprW = 220 * scale; // 440px mighty aircraft carrier!
+      const sprH = 84 * scale;  // 168px
+      const bob = Math.round(Math.sin(ev.t * 1.8) * 2);
+      const drawTopY = waterlineRealY - 76 * scale + bob;
+
+      renderCarrierSprite(ev, pal);
+
+      // A. ABOVE WATERLINE (Carrier Hull + Deck + Launching Catapult Jet!)
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, VW * PIXEL_SCALE, waterlineRealY);
+      ctx.clip();
+
+      ctx.save();
+      ctx.translate(cx, drawTopY);
+      if (ev.dir === -1) ctx.scale(-1, 1);
+      ctx.drawImage(carrierSpriteCanvas, 0, 0, 220, 84, -sprW / 2, 0, sprW, sprH);
+      ctx.restore();
+
+      // Churning White Bow Wave Spray!
+      const bowX = cx + ev.dir * 188;
+      for (let s = 0; s < 10; s++) {
+        const sx = Math.round(bowX - ev.dir * (s * 4) + (hash(s * 17.3 + Math.floor(ev.t * 10)) - 0.5) * 10);
+        const sy = Math.round(waterlineRealY - Math.abs(Math.sin(ev.t * 9 + s * 1.3)) * 12 - 2);
+        ctx.fillStyle = (s % 2 === 0) ? 'rgba(240, 252, 255, 0.90)' : 'rgba(182, 226, 246, 0.72)';
+        ctx.fillRect(sx - (sx % 2), sy - (sy % 2), 4, 4);
+      }
+
+      // Launching Mini Fighter Jet streaking up into the sky off the bow catapult!
+      if (ev.jet) {
+        const jx = Math.round(ev.jet.x * PIXEL_SCALE);
+        const jy = Math.round(ev.jet.y * PIXEL_SCALE);
+        ctx.save();
+        ctx.translate(jx, jy);
+        if (ev.dir === -1) ctx.scale(-1, 1);
+        ctx.rotate(-0.28);
+        // Orange-white afterburner trail
+        ctx.fillStyle = 'rgba(255, 168, 52, 0.85)';
+        ctx.fillRect(-34, -2, 20, 4);
+        ctx.fillStyle = '#fff9d6';
+        ctx.fillRect(-20, -1, 10, 2);
+        // Tiny crisp pixel fighter jet
+        ctx.fillStyle = '#dce7f5';
+        ctx.fillRect(-10, -3, 24, 5);
+        ctx.fillStyle = '#7c8fa8';
+        ctx.fillRect(-10, -8, 6, 6);
+        ctx.fillStyle = '#264a78';
+        ctx.fillRect(4, -4, 6, 3);
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // B. BELOW WATERLINE (Steel Hull Reflection + Long Foaming Naval Wake!)
+      for (let ry = 4; ry < 40; ry += 4) {
+        const frac = ry / 40;
+        const wob = Math.round(Math.sin(ev.t * 4 + ry * 0.3) * 4);
+        const rw = Math.round(370 * (1 - frac * 0.14));
+        ctx.fillStyle = `rgba(34, 46, 68, ${((1 - frac) * 0.34).toFixed(2)})`;
+        ctx.fillRect(cx - rw / 2 + wob, waterlineRealY + ry, rw, 3);
+      }
+      // White hull waterline foam + long trailing stern wake!
+      const wakeStart = cx - ev.dir * 184;
+      for (let wx = 0; wx < 180; wx += 6) {
+        const f = wx / 180;
+        const x = Math.round(wakeStart - ev.dir * wx);
+        const spread = Math.round(2 + f * 12);
+        const a = clamp((1 - f) * 0.65, 0.05, 0.65);
+        ctx.fillStyle = `rgba(232, 248, 255, ${a.toFixed(2)})`;
+        ctx.fillRect(x, waterlineRealY - 1 + Math.round(Math.sin(ev.t * 6 + wx * 0.1) * 2), 6, 3);
+        ctx.fillRect(x, waterlineRealY + spread, 5, 2);
+      }
+      for (let fx = -182; fx <= 182; fx += 6) {
+        const waveY = Math.round(Math.sin(ev.t * 6 + fx * 0.05) * 2);
+        ctx.fillStyle = 'rgba(232, 250, 255, 0.72)';
+        ctx.fillRect(cx + fx, waterlineRealY - 2 + waveY, 5, 3);
+      }
+    }
+
     /* =========================================================================
        7. HIGH-DETAIL 128×128 OFFSCREEN CHARACTER SPRITES
           - Main Walker: Pixelated Bear Character (Navy Duffle Coat, White X-Bandage, Orange Pants, Striped Sneakers)
@@ -3614,15 +4811,68 @@
       }
     }
 
-    function renderBearSprite(t, pal, isRaining) {
+    // --- SHARED SFC 16-BIT FROTHY BEER MUG (生ビールジョッキ) ---
+    // Centered around (mx, my), facing RIGHT (glass handle on left so right-facing character grips handle!)
+    function drawPixelBeerMug(c, mx, my, tilt = 0, drinkLevel = 0) {
+      const glassHi = '#e8f6ff', glassMid = '#9bc2de', glassDark = '#527391';
+      const beerHi = '#ffef85', beerMid = '#ffbd26', beerDark = '#d1780e';
+      const foamHi = '#ffffff', foamMid = '#edf2fa', foamShade = '#c9d5e6';
+
+      const w = 10, h = 13;
+      const x0 = Math.round(mx - w / 2);
+      const y0 = Math.round(my - h / 2);
+
+      // Clear-glass handle on left side (x0 - 3 .. x0)
+      rect(c, x0 - 3, y0 + 4, 3, 2, glassHi);
+      rect(c, x0 - 3, y0 + 6, 2, 4, glassMid);
+      rect(c, x0 - 3, y0 + 9, 3, 2, glassDark);
+
+      // Glass body & golden amber lager (sheared gently by `tilt` when drinking!)
+      const liquidTop = Math.round(3 + clamp(drinkLevel, 0, 0.55) * 6);
+      for (let ry = 0; ry < h; ry++) {
+        const shear = tilt !== 0 ? Math.round(((h - ry) / h) * tilt) : 0;
+        const rx = x0 + shear;
+        const py = y0 + ry;
+        if (ry >= h - 2) {
+          // Thick beveled glass base
+          rect(c, rx, py, w, 1, ry === h - 1 ? glassDark : glassMid);
+          rect(c, rx + 1, py, w - 3, 1, glassHi);
+        } else if (ry < liquidTop) {
+          // Snowy overflowing beer foam crown (泡)
+          const overflow = (ry === 0) ? 0 : 1;
+          rect(c, rx - overflow, py, w + overflow * 2, 1, ry === 0 ? foamHi : foamMid);
+          if (ry <= 1) rect(c, rx + 1, py, w - 3, 1, foamHi);
+          if (ry === liquidTop - 1) rect(c, rx, py, w, 1, foamShade);
+        } else {
+          // Chilled golden amber beer with bright glass shine stripe!
+          rect(c, rx, py, w, 1, beerMid);
+          px(c, rx, py, glassMid);
+          px(c, rx + w - 1, py, glassDark);
+          rect(c, rx + w - 3, py, 2, 1, beerDark);
+          rect(c, rx + 2, py, 2, 1, beerHi); // frosty vertical glass reflection!
+          if ((ry & 1) === 0) px(c, rx + 5, py, foamHi); // tiny carbonation bubbles
+        }
+      }
+      // Scalloped foam drips over right rim
+      const topShear = tilt !== 0 ? Math.round(tilt) : 0;
+      rect(c, x0 + topShear + 1, y0 - 1, 3, 2, foamHi);
+      rect(c, x0 + topShear + 5, y0 - 1, 4, 2, foamHi);
+      px(c, x0 + topShear + w - 1, y0 + liquidTop, foamMid);
+      px(c, x0 + topShear + w - 1, y0 + liquidTop + 1, foamHi);
+    }
+
+    function renderBearSprite(t, pal, isRaining, toastEv = null) {
       const c = bearCtx;
       c.clearRect(0, 0, 128, 128);
 
+      const isToasting = Boolean(toastEv);
       const walk = t * 5.0;
-      const stride = Math.sin(walk);
-      const strideCos = Math.cos(walk);
-      // Natural double-frequency walk bob: highest at passing (stride≈0), lowest at contact (|stride|≈1)
-      const bob = Math.round(-Math.cos(walk * 2.0) * 1.4);
+      const stride = isToasting ? 0 : Math.sin(walk);
+      const strideCos = isToasting ? -0.2 : Math.cos(walk);
+      // Natural double-frequency walk bob (or happy celebratory bounce during beer toast!)
+      const bob = isToasting
+        ? (toastEv.phase === 'clink' ? Math.round(Math.sin(t * 10) * -1.2) : (toastEv.phase === 'drink' ? Math.round(Math.sin(t * 9) * -0.9) : 0))
+        : Math.round(-Math.cos(walk * 2.0) * 1.4);
       const blinkCycle = t % 4.6;
       const isBlink = blinkCycle > 4.44 && blinkCycle < 4.58;
 
@@ -3724,41 +4974,107 @@
         }
       }
 
-      // 3. Far Leg & Near Leg (balanced symmetric stride!)
+      // 3. Far Leg & Near Leg (balanced symmetric stride, or planted naturally while toasting!)
       drawLeg(25.5, -stride, -strideCos, true);
       drawLeg(22.0, stride, strideCos, false);
 
       // 4. Upper Body (Head, Ears, Ruby Eyes, Rosy Cheeks, Glossy Navy Duffle Coat & 3 Toggles!)
       drawBearLayer(c, BEAR_RIG.upper, ox, oy, 0, bob);
 
-      // Periodic natural eye blink over exact eye coordinates
-      if (isBlink) {
+      // Facial Expression: Happy smiling closed-arc eye (⌒) & rosy tipsy blush while clinking/drinking!
+      if (isToasting && (toastEv.phase === 'clink' || toastEv.phase === 'drink')) {
+        rect(c, ox + 28, oy + 12 + bob, 6, 6, '#f6ecda');
+        px(c, ox + 28, oy + 16 + bob, '#422214');
+        rect(c, ox + 29, oy + 15 + bob, 4, 1, '#422214');
+        px(c, ox + 33, oy + 16 + bob, '#422214');
+        rect(c, ox + 25, oy + 19 + bob, 5, 2, '#f8b2a0');
+        rect(c, ox + 26, oy + 20 + bob, 3, 1, '#e88676');
+      } else if (isBlink) {
         rect(c, ox + 28, oy + 13 + bob, 6, 4, '#f6ecda');
         rect(c, ox + 28, oy + 16 + bob, 6, 1, '#422214');
       }
 
-      // 5. Near Arm (Locked shoulder shear swing in counter-phase with near leg!)
-      const arm = BEAR_RIG.nearArm;
-      for (let y = 35; y < h; y++) {
-        const armF = Math.max(0, (y - 35) / 42);
-        const adx = Math.round(-stride * 3.6 * armF);
-        const ady = bob - Math.round(Math.abs(stride) * 0.7 * armF);
-        const rowOff = y * w;
-        const py = oy + y + ady;
-        let x = 0;
-        while (x < w) {
-          const v = arm[rowOff + x];
-          if (v < 0) { x++; continue; }
-          let xEnd = x + 1;
-          while (xEnd < w && arm[rowOff + xEnd] === v) xEnd++;
-          c.fillStyle = bPal[v];
-          c.fillRect(ox + x + adx, py, xEnd - x, 1);
-          x = xEnd;
+      // 5. Near Arm:
+      //    - While toasting: raised navy coat arm + orange paw gripping a frosty golden beer mug!
+      //    - While walking: locked shoulder shear swing in counter-phase with near leg!
+      if (isToasting) {
+        const shX = ox + 12, shY = oy + 41 + bob;
+        let pawX = ox + 43, pawY = oy + 40 + bob;
+        let mugTilt = 0, drinkLvl = 0;
+
+        if (toastEv.phase === 'raise') {
+          const p = clamp(toastEv.phaseT / 0.85, 0, 1);
+          const ease = p * p * (3 - 2 * p);
+          pawX = Math.round(lerp(ox + 26, ox + 44, ease));
+          pawY = Math.round(lerp(oy + 64, oy + 38, ease)) + bob;
+        } else if (toastEv.phase === 'clink') {
+          const pop = toastEv.phaseT < 0.2 ? Math.sin((toastEv.phaseT / 0.2) * Math.PI) * 3 : 0;
+          pawX = Math.round(ox + 45 + pop);
+          pawY = Math.round(oy + 36 - pop * 0.6) + bob;
+          mugTilt = 1;
+        } else if (toastEv.phase === 'drink') {
+          const p = clamp(toastEv.phaseT / 1.95, 0, 1);
+          const pull = p < 0.22 ? (p / 0.22) : (p > 0.82 ? (1 - p) / 0.18 : 1);
+          const gulp = (p > 0.22 && p < 0.82) ? Math.sin(t * 14) * 1.1 : 0;
+          pawX = Math.round(lerp(ox + 44, ox + 36, pull));
+          pawY = Math.round(lerp(oy + 38, oy + 27, pull) + gulp) + bob;
+          mugTilt = -2 * pull;
+          drinkLvl = p * 0.45;
+        } else {
+          // lower
+          const p = clamp(toastEv.phaseT / 0.8, 0, 1);
+          const ease = p * p * (3 - 2 * p);
+          pawX = Math.round(lerp(ox + 43, ox + 22, ease));
+          pawY = Math.round(lerp(oy + 39, oy + 66, ease)) + bob;
+          drinkLvl = 0.45;
+        }
+
+        // Draw frothy golden beer mug held right in front of the Bear's paw!
+        drawPixelBeerMug(c, pawX + 7, pawY - 2, mugTilt, drinkLvl);
+
+        // Draw plump navy duffle coat sleeve (shoulder -> elbow -> cuff) + brass cuff + orange furry paw!
+        const elbowX = Math.round(lerp(shX, pawX, 0.46) - 2);
+        const elbowY = Math.round(lerp(shY, pawY, 0.56) + 7);
+        for (let s = 0; s <= 14; s++) {
+          const f = s / 14;
+          const ax = f < 0.5 ? lerp(shX, elbowX, f * 2) : lerp(elbowX, pawX - 3, (f - 0.5) * 2);
+          const ay = f < 0.5 ? lerp(shY, elbowY, f * 2) : lerp(elbowY, pawY, (f - 0.5) * 2);
+          const r = Math.round(5.0 - f * 1.0);
+          const iax = Math.round(ax), iay = Math.round(ay);
+          for (let dy = -r; dy <= r; dy++) {
+            const nf = (dy + r) / (r * 2);
+            const ci = nf < 0.22 ? 20 : (nf < 0.42 ? 19 : (nf < 0.72 ? 18 : 17));
+            c.fillStyle = bPal[ci];
+            c.fillRect(iax - 1, iay + dy, 3, 1);
+          }
+        }
+        rect(c, pawX - 5, pawY - 3, 2, 6, bPal[28]);
+        fillPixelCircle(c, pawX, pawY, 4.2, bPal[3]);
+        fillPixelCircle(c, pawX, pawY - 1, 2.8, bPal[4]);
+        px(c, pawX + 1, pawY - 2, bPal[5]);
+      } else {
+        const arm = BEAR_RIG.nearArm;
+        for (let y = 35; y < h; y++) {
+          const armF = Math.max(0, (y - 35) / 42);
+          const adx = Math.round(-stride * 3.6 * armF);
+          const ady = bob - Math.round(Math.abs(stride) * 0.7 * armF);
+          const rowOff = y * w;
+          const py = oy + y + ady;
+          let x = 0;
+          while (x < w) {
+            const v = arm[rowOff + x];
+            if (v < 0) { x++; continue; }
+            let xEnd = x + 1;
+            while (xEnd < w && arm[rowOff + xEnd] === v) xEnd++;
+            c.fillStyle = bPal[v];
+            c.fillRect(ox + x + adx, py, xEnd - x, 1);
+            x = xEnd;
+          }
         }
       }
 
-      // 6. Clear Vinyl Umbrella when Raining
-      if (isRaining) {
+      // 6. Clear Vinyl Umbrella when Raining (tucked away momentarily while clinking beer mugs!)
+      if (isRaining && !isToasting) {
         const uTopX = 66, uTopY = oy - 14 + bob;
         bresenhamLine(c, ox + 38, oy + 62 + bob, uTopX, uTopY, 'rgba(220,232,245,0.85)');
         for (let uy = 0; uy < 16; uy++) {
@@ -3776,6 +5092,462 @@
       // Crisp 1px SFC selective outline + environmental lighting tint
       applySfcOutline(c, 128, 128, [16, 20, 38, 245], [54, 34, 22, 230]);
       applySpriteTint(c, 128, 128, pal.ambient, pal.ambientAmt * 0.45);
+    }
+
+    // --- OCCASIONAL COZY CAMPFIRE & ROASTED MARSHMALLOW BREAK (焚き火＆焼きマシュマロ) ---
+    const bearCampCanvas = document.createElement('canvas');
+    bearCampCanvas.width = 160;
+    bearCampCanvas.height = 128;
+    const bearCampCtx = bearCampCanvas.getContext('2d');
+
+    const campState = {
+      active: null,             // null | { phase, phaseT, t, dir, toastLevel, announced }
+      nextCampIn: 14 + Math.random() * 14, // occasionally stops for a cozy marshmallow break!
+      shibaOffsetX: 34,         // smoothly interpolates between 34 (walking) and 66 (sitting across fire)
+    };
+
+    function startBearCamp(force = false) {
+      if (campState.active) return false;
+      // Keep camp comfortably inside the visible bridge area so chair, fire & Shiba all fit cleanly!
+      if (force) {
+        walker.x = clamp(walker.x, 120, VW - 120);
+      } else if (walker.x < 135 || walker.x > VW - 135) {
+        return false;
+      }
+      campState.active = {
+        phase: 'setup',         // 'setup' -> 'roast' -> 'eat' -> 'relax' -> 'pack'
+        phaseT: 0,
+        t: 0,
+        dir: walker.dir,
+        toastLevel: 0,          // 0 (white) -> 1 (golden-brown toasted!)
+        announced: false,
+      };
+      showToast('✦ CHILLYが焚き火とチェアを出して焼きマシュマロ休憩中…');
+      return true;
+    }
+    window.__startBearCamp = () => startBearCamp(true);
+
+    function updateBearCamp(dt) {
+      // Smoothly move Shiba Inu to the opposite side of the campfire while camping, or back to heel while walking!
+      const targetShibaDist = campState.active ? 64 : 34;
+      campState.shibaOffsetX += (targetShibaDist - campState.shibaOffsetX) * Math.min(1, dt * 4.5);
+
+      if (!campState.active) {
+        campState.nextCampIn -= dt;
+        if (campState.nextCampIn <= 0) {
+          // Wait until Bear is comfortably framed on the bridge (not right at screen edges!)
+          const inView = walker.x >= 145 && walker.x <= VW - 145;
+          if (inView) {
+            startBearCamp(false);
+            campState.nextCampIn = 24 + Math.random() * 22;
+          }
+        }
+        return;
+      }
+
+      const ev = campState.active;
+      ev.t += dt;
+      ev.phaseT += dt;
+
+      if (ev.phase === 'setup') {
+        if (ev.phaseT >= 0.8) {
+          ev.phase = 'roast';
+          ev.phaseT = 0;
+        }
+      } else if (ev.phase === 'roast') {
+        const dur = 4.6;
+        ev.toastLevel = clamp(ev.phaseT / dur, 0, 1);
+        if (ev.phaseT >= dur) {
+          ev.phase = 'eat';
+          ev.phaseT = 0;
+          ev.toastLevel = 1.0;
+        }
+      } else if (ev.phase === 'eat') {
+        const dur = 3.6;
+        if (ev.phaseT >= dur) {
+          ev.phase = 'relax';
+          ev.phaseT = 0;
+        }
+      } else if (ev.phase === 'relax') {
+        const dur = 1.8;
+        if (ev.phaseT >= dur) {
+          ev.phase = 'pack';
+          ev.phaseT = 0;
+        }
+      } else if (ev.phase === 'pack') {
+        if (ev.phaseT >= 0.75) {
+          campState.active = null;
+          campState.nextCampIn = 24 + Math.random() * 22;
+        }
+      }
+    }
+
+    // Render 160×128 Reference-Faithful Bear seated in Camping Chair roasting & eating Marshmallows over Campfire!
+    function renderBearCampingSprite(t, pal, isRaining) {
+      const c = bearCampCtx;
+      c.clearRect(0, 0, 160, 128);
+
+      const ev = campState.active;
+      if (!ev) return;
+
+      const w = BEAR_RIG.w, h = BEAR_RIG.h, bPal = BEAR_RIG.pal;
+      const swShoe = BEAR_RIG.shoeW, shShoe = BEAR_RIG.shoeH, shoeData = BEAR_RIG.shoe;
+
+      // Bear sits centered at x = 54 (ox = 31) so Bear aligns 1:1 with walking bearRealX!
+      const breathe = Math.round(Math.sin(t * 2.4) * 0.6);
+      const isEating = ev.phase === 'eat';
+      const eatProg = isEating ? clamp(ev.phaseT / 3.6, 0, 1) : 0;
+      const isMunching = isEating && eatProg > 0.16 && eatProg < 0.84;
+      const munchBob = isMunching ? Math.round(Math.sin(t * 11) * 0.8) : 0;
+
+      const ox = 31;
+      const oy = 31 + breathe + munchBob;
+      const groundY = 121;
+
+      // Setup / pack transition scale for fire & props
+      let fireScale = 1.0;
+      if (ev.phase === 'setup') fireScale = clamp(ev.phaseT / 0.8, 0.15, 1.0);
+      else if (ev.phase === 'relax') fireScale = 0.68;
+      else if (ev.phase === 'pack') fireScale = clamp(1 - ev.phaseT / 0.75, 0, 0.68);
+
+      // Camping Chair Palette (warm oak wood + forest olive canvas + brass rivets)
+      const woodDeep = '#3d2210', woodDark = '#61381c', woodMid = '#945d31', woodHi = '#c98e54';
+      const brassCol = '#f2d06b';
+      const canvDeep = '#1d3324', canvDark = '#2d4f38', canvMid = '#467354', canvHi = '#6e9e79';
+
+      // --- 1. CAMPING CHAIR BACKREST, BACK X-LEGS & SEAT CUSHION (Behind Bear) ---
+      // Back crossed wooden X-frame legs
+      for (let i = -1; i <= 1; i++) {
+        bresenhamLine(c, 31 + i, 98, 58 + i, groundY, i === 0 ? woodDark : woodDeep);
+        bresenhamLine(c, 58 + i, 98, 29 + i, groundY, i === 0 ? woodDark : woodDeep);
+      }
+      // Reclined olive-canvas backrest & rear wooden rail (y = 56..98)
+      for (let by = 56; by <= 98; by++) {
+        const f = (by - 56) / 42;
+        const bx = Math.round(23 + f * 7);
+        rect(c, bx, by, 3, 1, woodDark);
+        px(c, bx + 1, by, woodMid);
+        rect(c, bx + 3, by, 10, 1, canvDark);
+        rect(c, bx + 5, by, 6, 1, ((by & 2) === 0) ? canvMid : canvDark);
+        if (by <= 60 || by >= 95) rect(c, bx + 3, by, 10, 1, canvHi);
+      }
+      // Top wooden backrest bar & brass cap
+      rect(c, 22, 54, 14, 3, woodMid);
+      rect(c, 22, 54, 14, 1, woodHi);
+      px(c, 24, 55, brassCol);
+
+      // Canvas seat sling (x = 30..64, y = 96..101)
+      rect(c, 30, 96, 35, 5, canvDark);
+      rect(c, 31, 96, 33, 2, canvMid);
+      rect(c, 31, 96, 33, 1, canvHi);
+      rect(c, 30, 100, 35, 2, canvDeep);
+
+      // --- 2. SEATED BEAR LEGS (Horizontal Thighs -> 90° Knees -> Vertical Shins -> Complete Striped Sneakers!) ---
+      function drawSeatedLeg(hipX, hipY, kneeX, kneeY, footY, isFar) {
+        // Horizontal thigh (hip -> knee)
+        const tSteps = 12;
+        for (let s = 0; s <= tSteps; s++) {
+          const f = s / tSteps;
+          const lx = Math.round(lerp(hipX, kneeX, f));
+          const ly = Math.round(lerp(hipY, kneeY, f));
+          for (let dy = -5; dy <= 5; dy++) {
+            const nf = (dy + 5) / 10;
+            const dither = ((lx + ly + dy) & 1) === 0;
+            let ci;
+            if (isFar) ci = nf < 0.35 ? 23 : 22;
+            else ci = nf < 0.25 ? 25 : (nf < 0.55 ? 24 : (nf < 0.8 ? (dither ? 23 : 24) : 22));
+            c.fillStyle = bPal[ci];
+            c.fillRect(lx, ly + dy, 2, 1);
+          }
+        }
+        // Vertical shin (knee -> ankle cuff right above white sock)
+        const ankleY = footY - shShoe;
+        const sSteps = 10;
+        for (let s = 0; s <= sSteps; s++) {
+          const f = s / sSteps;
+          const lx = Math.round(kneeX + f * 1.2);
+          const ly = Math.round(lerp(kneeY, ankleY + 1, f));
+          const hw = Math.round(5.2 - f * 0.8 + (f > 0.85 ? 0.5 : 0));
+          for (let dx = -hw; dx <= hw; dx++) {
+            const nf = (dx + hw) / (hw * 2);
+            const dither = ((lx + dx + ly) & 1) === 0;
+            let ci;
+            if (f > 0.9) ci = (isFar || nf < 0.45) ? 22 : 23;
+            else if (isFar) ci = (nf < 0.35 || nf > 0.85) ? 22 : (dither ? 23 : 22);
+            else ci = nf < 0.22 ? 22 : (nf > 0.72 ? (dither ? 25 : 24) : (nf > 0.45 ? 24 : 23));
+            c.fillStyle = bPal[ci];
+            c.fillRect(lx + dx, ly, 1, 2);
+          }
+        }
+        // Blit COMPLETE reference cream striped sneaker + white sock!
+        const shoeOx = Math.round(kneeX - 5);
+        const shoeOy = Math.round(ankleY);
+        for (let sy = 0; sy < shShoe; sy++) {
+          const rowOff = sy * swShoe;
+          for (let sx = 0; sx < swShoe; sx++) {
+            const v = shoeData[rowOff + sx];
+            if (v < 0) continue;
+            const ci = isFar ? (BEAR_DARKEN_MAP[v] ?? v) : v;
+            c.fillStyle = bPal[ci];
+            c.fillRect(shoeOx + sx, shoeOy + sy, 1, 1);
+          }
+        }
+      }
+
+      const happyTap = isMunching ? (Math.sin(t * 10) > 0.3 ? 1 : 0) : 0;
+      drawSeatedLeg(54, 93 + breathe, 75, 95 + breathe, groundY, true);
+      drawSeatedLeg(48, 94 + breathe, 69, 96 + breathe, groundY - happyTap, false);
+
+      // --- 3. REFERENCE-FAITHFUL BEAR UPPER BODY (Exact Head, Ears, Glossy Navy Duffle Coat & Toggles!) ---
+      drawBearLayer(c, BEAR_RIG.upper, ox, oy, 0, 0);
+
+      // Facial Expression:
+      // - Happy smiling closed-arc eyes (⌒) + rosy glow + chewing muzzle while eating/relaxing!
+      // - Focused bright ruby eyes watching the marshmallow toast (with periodic blink) while roasting!
+      const blinkCycle = t % 4.5;
+      const isBlink = blinkCycle > 4.35 && blinkCycle < 4.49;
+      if (isMunching || ev.phase === 'relax') {
+        // Happy joyful smiling arc eye (⌒) over exact eye coordinates!
+        rect(c, ox + 28, oy + 12, 6, 6, '#f6ecda');
+        px(c, ox + 28, oy + 16, '#422214');
+        rect(c, ox + 29, oy + 15, 4, 1, '#422214');
+        px(c, ox + 33, oy + 16, '#422214');
+        // Extra happy rosy cheek blush
+        rect(c, ox + 25, oy + 19, 4, 2, '#f8b2a0');
+        rect(c, ox + 26, oy + 20, 2, 1, '#e88676');
+        // Cute rhythmic chewing muzzle ("もぐもぐ")!
+        if (isMunching && Math.sin(t * 14) > 0) {
+          rect(c, ox + 34, oy + 23, 3, 2, '#8a121c');
+          px(c, ox + 35, oy + 24, '#f8b2a0');
+        }
+      } else if (isBlink) {
+        rect(c, ox + 28, oy + 13, 6, 4, '#f6ecda');
+        rect(c, ox + 28, oy + 16, 6, 1, '#422214');
+      }
+
+      // --- 4. NEAR WOODEN CHAIR ARMREST & FRONT SUPPORT LEGS (In front of Bear's hip!) ---
+      rect(c, 28, 86, 3, groundY - 86, woodDark);
+      rect(c, 29, 86, 1, groundY - 86, woodMid);
+      rect(c, 58, 86, 3, groundY - 86, woodDark);
+      rect(c, 59, 86, 1, groundY - 86, woodMid);
+      // Warm oak wooden armrest
+      rect(c, 26, 84, 37, 4, woodDark);
+      rect(c, 26, 84, 37, 2, woodMid);
+      rect(c, 27, 84, 35, 1, woodHi);
+      px(c, 29, 85, brassCol);
+      px(c, 59, 85, brassCol);
+
+      // --- 5. BEAR'S ROASTING ARM, WOODEN SKEWER (串) & TOASTING MARSHMALLOW (焼きマシュマロ)! ---
+      const shX = ox + 12; // 43 (coat shoulder)
+      const shY = oy + 41; // 72
+
+      let pawX = 63, pawY = 82;
+      let tipX = 113, tipY = 93;
+      let showSkewer = true;
+      let marshSize = 1.0; // 1.0 = full plump, 0.55 = half-eaten, 0 = eaten!
+
+      if (ev.phase === 'setup') {
+        const p = clamp(ev.phaseT / 0.8, 0, 1);
+        pawX = Math.round(lerp(56, 70, p));
+        pawY = Math.round(lerp(84, 81, p));
+        tipX = Math.round(lerp(92, 113, p));
+        tipY = Math.round(lerp(82, 93, p));
+      } else if (ev.phase === 'roast') {
+        // Comfortably holding & gently turning the marshmallow over the flickering campfire!
+        const swayX = Math.sin(t * 2.1) * 1.6;
+        const swayY = Math.sin(t * 3.2) * 1.4;
+        pawX = Math.round(70 + swayX * 0.6);
+        pawY = Math.round(81 + swayY * 0.6);
+        tipX = Math.round(114 + swayX);
+        tipY = Math.round(92 + swayY);
+      } else if (ev.phase === 'eat') {
+        // Smoothly lift marshmallow from fire -> Bear's mouth -> munch -> lower stick!
+        const mouthX = ox + 39; // 70
+        const mouthY = oy + 23; // 54
+        if (eatProg < 0.16) {
+          const u = eatProg / 0.16;
+          const ease = u * u * (3 - 2 * u);
+          pawX = Math.round(lerp(70, 69, ease));
+          pawY = Math.round(lerp(81, 69, ease));
+          tipX = Math.round(lerp(114, mouthX, ease));
+          tipY = Math.round(lerp(92, mouthY, ease));
+        } else if (eatProg < 0.84) {
+          const biteBob = Math.round(Math.sin(t * 10) * 1.2);
+          pawX = 69;
+          pawY = 69 + biteBob;
+          tipX = mouthX;
+          tipY = mouthY + biteBob;
+          if (eatProg > 0.72) marshSize = 0;
+          else if (eatProg > 0.44) marshSize = 0.55;
+        } else {
+          const u = (eatProg - 0.84) / 0.16;
+          pawX = Math.round(lerp(69, 60, u));
+          pawY = Math.round(lerp(69, 82, u));
+          tipX = Math.round(lerp(mouthX, 82, u));
+          tipY = Math.round(lerp(mouthY, 76, u));
+          marshSize = 0;
+        }
+      } else {
+        // Relax / Pack: paw resting happily on wooden chair armrest
+        pawX = 59;
+        pawY = 82;
+        showSkewer = false;
+      }
+
+      // Draw Wooden Skewer + Plump Marshmallow!
+      if (showSkewer) {
+        // Bamboo / wooden skewer stick (串)
+        bresenhamLine(c, pawX, pawY, tipX, tipY, '#6e4724');
+        bresenhamLine(c, pawX, pawY - 1, tipX, tipY - 1, '#d6b078');
+
+        // Plump Marshmallow with dynamic white -> golden-brown toasted shading!
+        if (marshSize > 0) {
+          const tl = ev.toastLevel;
+          let mHi, mMid, mShade, mCrust;
+          if (tl < 0.35) {
+            mHi = '#ffffff'; mMid = '#f4efe6'; mShade = '#d9cfc0'; mCrust = '#d9cfc0';
+          } else if (tl < 0.72) {
+            mHi = '#fff8e2'; mMid = '#f2d9a2'; mShade = '#cc9b5a'; mCrust = '#b07736';
+          } else {
+            mHi = '#ffebc0'; mMid = '#de9843'; mShade = '#a65822'; mCrust = '#7a3812';
+          }
+          const mw = marshSize > 0.7 ? 7 : 4;
+          const mh = marshSize > 0.7 ? 6 : 4;
+          const mx = Math.round(tipX - mw / 2);
+          const my = Math.round(tipY - mh / 2);
+          rect(c, mx + 1, my, mw - 2, mh, mMid);
+          rect(c, mx, my + 1, mw, mh - 2, mMid);
+          rect(c, mx + 1, my + 1, Math.max(1, mw - 3), 2, mHi);
+          rect(c, mx + 1, my + mh - 2, mw - 2, 1, mShade);
+          // Crispy golden-brown caramel toasted spots once toasted!
+          if (tl > 0.55 && mw >= 5) {
+            px(c, mx + 2, my + 3, mCrust);
+            px(c, mx + mw - 2, my + 2, mCrust);
+            px(c, mx + 3, my + mh - 2, mCrust);
+          }
+          // Warm rising steam pixels from toasted marshmallow!
+          if (tl > 0.45 && ev.phase === 'roast') {
+            const sy1 = my - 2 - Math.floor((t * 8) % 6);
+            const sy2 = my - 4 - Math.floor((t * 8 + 3) % 6);
+            px(c, mx + 2, sy1, 'rgba(255, 250, 238, 0.72)');
+            px(c, mx + 5, sy2, 'rgba(255, 250, 238, 0.55)');
+          }
+        }
+      }
+
+      // Draw Navy Duffle Coat Sleeve (shoulder -> elbow -> cuff) + Orange Furry Paw gripping the skewer!
+      const elbowX = Math.round(lerp(shX, pawX, 0.48) - 2);
+      const elbowY = Math.round(lerp(shY, pawY, 0.58) + 6);
+      const armSteps = 14;
+      for (let s = 0; s <= armSteps; s++) {
+        const f = s / armSteps;
+        let ax, ay;
+        if (f < 0.5) {
+          const u = f * 2;
+          ax = lerp(shX, elbowX, u);
+          ay = lerp(shY, elbowY, u);
+        } else {
+          const u = (f - 0.5) * 2;
+          ax = lerp(elbowX, pawX - 3, u);
+          ay = lerp(elbowY, pawY, u);
+        }
+        const r = Math.round(5.2 - f * 1.1);
+        const iax = Math.round(ax), iay = Math.round(ay);
+        for (let dy = -r; dy <= r; dy++) {
+          const nf = (dy + r) / (r * 2);
+          const colIdx = nf < 0.22 ? 20 : (nf < 0.42 ? 19 : (nf < 0.72 ? 18 : 17));
+          c.fillStyle = bPal[colIdx];
+          c.fillRect(iax - 1, iay + dy, 3, 1);
+        }
+      }
+      // Brass cuff detail & plump orange furry Bear paw
+      rect(c, pawX - 5, pawY - 3, 2, 6, bPal[28]);
+      fillPixelCircle(c, pawX, pawY, 4.2, bPal[3]);
+      fillPixelCircle(c, pawX, pawY - 1, 2.8, bPal[4]);
+      px(c, pawX + 1, pawY - 2, bPal[5]);
+      px(c, pawX - 1, pawY + 2, bPal[2]);
+
+      // Floating happy golden heart / sparkle while happily eating the roasted marshmallow!
+      if (isMunching) {
+        const hFloat = Math.round(Math.sin(t * 5) * 2.5);
+        const hx = ox + 46, hy = oy + 4 + hFloat;
+        // Cute 5×4 pixel heart (♥)
+        px(c, hx - 2, hy, '#ff6b8b'); px(c, hx - 1, hy, '#ff9eb5');
+        px(c, hx + 1, hy, '#ff6b8b'); px(c, hx + 2, hy, '#ff6b8b');
+        rect(c, hx - 2, hy + 1, 5, 1, '#ff6b8b');
+        px(c, hx - 1, hy + 1, '#ffc4d2');
+        rect(c, hx - 1, hy + 2, 3, 1, '#e63e62');
+        px(c, hx, hy + 3, '#c4274a');
+      }
+
+      // --- 6. COMPACT CAMPING FIREPIT (焚き火台) & CRACKLING 4-TONE SFC FLAMES (x = 116, y = 121) ---
+      const fx = 116;
+      if (fireScale > 0.05) {
+        // Folding steel firepit legs & bowl (neat outdoor camping firepit!)
+        bresenhamLine(c, fx - 12, 113, fx - 6, groundY, '#2e3447');
+        bresenhamLine(c, fx + 12, 113, fx + 6, groundY, '#2e3447');
+        bresenhamLine(c, fx - 11, 113, fx - 5, groundY, '#5b6480');
+        bresenhamLine(c, fx + 11, 113, fx + 5, groundY, '#5b6480');
+        // Metallic firepit dish
+        rect(c, fx - 15, 111, 30, 3, '#3b4259');
+        rect(c, fx - 13, 114, 26, 2, '#252a3b');
+        rect(c, fx - 14, 111, 28, 1, '#7a85a3');
+        // 3 cozy little stones around the base
+        fillPixelCircle(c, fx - 13, groundY - 2, 2.5, '#4c546b');
+        px(c, fx - 14, groundY - 3, '#7b85a3');
+        fillPixelCircle(c, fx + 13, groundY - 2, 2.5, '#4c546b');
+        px(c, fx + 12, groundY - 3, '#7b85a3');
+
+        // Crossed firewood logs & glowing red-orange embers!
+        for (let i = -1; i <= 1; i++) {
+          bresenhamLine(c, fx - 11, 111 + i, fx + 9, 106 + i, i === -1 ? '#8a4e2a' : '#4a2614');
+          bresenhamLine(c, fx + 11, 111 + i, fx - 9, 106 + i, i === -1 ? '#7d4424' : '#3d1e10');
+        }
+        // Pulsing hot charcoal embers
+        const emberPulse = 0.6 + 0.4 * Math.sin(t * 9);
+        rect(c, fx - 7, 109, 14, 3, emberPulse > 0.75 ? '#ff551a' : '#d63110');
+        rect(c, fx - 4, 109, 8, 2, '#ff9824');
+
+        // Animated 4-Tone SFC Pixel Flames (3 dancing tongues!)
+        const flameH = Math.round(16 * fireScale);
+        if (flameH >= 3) {
+          const tongues = [
+            { dx: -5, h: Math.round(flameH * 0.74), w: 5, spd: 11.5, ph: 0.4 },
+            { dx:  5, h: Math.round(flameH * 0.70), w: 5, spd: 10.2, ph: 2.1 },
+            { dx:  0, h: flameH,                     w: 7, spd: 13.0, ph: 1.1 },
+          ];
+          for (const tg of tongues) {
+            const dynH = Math.max(3, tg.h + Math.round(Math.sin(t * tg.spd + tg.ph) * 2.2));
+            for (let fy = 0; fy < dynH; fy++) {
+              const frac = fy / dynH; // 0 = base, 1 = tip
+              const curW = Math.max(1, Math.round(tg.w * (1 - frac * 0.85)));
+              const wobble = Math.round(Math.sin(t * (tg.spd * 0.85) - fy * 0.42 + tg.ph) * (1.8 * frac));
+              const lx = fx + tg.dx + wobble - Math.floor(curW / 2);
+              const ly = 109 - fy;
+              // Outer crimson-orange -> bright orange -> golden yellow -> white-hot core
+              const col = frac > 0.74 ? '#ff521a' : (frac > 0.42 ? '#ff8b1f' : '#ffd845');
+              rect(c, lx, ly, curW, 1, col);
+              if (curW >= 3 && frac < 0.55) {
+                rect(c, lx + 1, ly, curW - 2, 1, frac < 0.25 ? '#fffbe0' : '#ffe875');
+              }
+            }
+          }
+
+          // Rising twinkling pixel ember sparks!
+          for (let sp = 0; sp < 6; sp++) {
+            const cyc = (t * (0.7 + hash(sp * 13.7) * 0.5) + hash(sp * 5.9)) % 1;
+            const sx = Math.round(fx + (hash(sp * 29.3) - 0.5) * 16 + Math.sin(t * 4.5 + sp * 2) * 3.5);
+            const sy = Math.round(104 - cyc * (28 * fireScale));
+            if (sy > 58) {
+              px(c, sx, sy, cyc < 0.45 ? '#fff3a8' : (cyc < 0.78 ? '#ff8e2b' : '#d93818'));
+            }
+          }
+        }
+      }
+
+      // Crisp 1px SFC selective outline + soft environmental tint (preserving warm firelight glow!)
+      applySfcOutline(c, 160, 128, [16, 20, 38, 245], [54, 34, 22, 230]);
+      applySpriteTint(c, 160, 128, pal.ambient, pal.ambientAmt * 0.30);
     }
 
     // --- SEPARATE RANDOM VISITOR: ADORABLE LITTLE GIRL (小さな女の子, SFC FF6 Relm Style!) ---
@@ -3998,15 +5770,15 @@
       applySpriteTint(c, 128, 128, pal.ambient, pal.ambientAmt * 0.5);
     }
 
-    // --- SFC FF6 INTERCEPTOR-INSPIRED SHIBA INU SPRITE ---
-    function renderShibaSprite(t, pal) {
+    // --- SFC FF6 INTERCEPTOR-INSPIRED SHIBA INU SPRITE (Walk + Cute Sitting Pose for Campfire!) ---
+    function renderShibaSprite(t, pal, isSitting = false) {
       const c = shibaCtx;
       c.clearRect(0, 0, 128, 128);
 
       const trot = t * 7.8;
-      const sA = Math.sin(trot);
-      const sB = Math.sin(trot + Math.PI);
-      const bounce = Math.round(Math.abs(Math.sin(trot)) * -1.8);
+      const sA = isSitting ? 0 : Math.sin(trot);
+      const sB = isSitting ? 0 : Math.sin(trot + Math.PI);
+      const bounce = isSitting ? 0 : Math.round(Math.abs(Math.sin(trot)) * -1.8);
       const earTwitch = (t % 3.7 > 3.55) ? 1 : 0;
 
       const cx = 64;
@@ -4047,52 +5819,88 @@
         px(c, pawX + 2, pawY - 1, creamDeep); // toe crease
       }
 
-      // 1. Far legs
-      drawSfcDogLeg(cx - 11, by - 16, sB, true);
-      drawSfcDogLeg(cx + 8,  by - 16, sA, true);
+      if (isSitting) {
+        // --- CUTE SITTING SHIBA (お座りしながらマシュマロを見つめる!) ---
+        // Rapid happy tail wag!
+        const tailWag = Math.round(Math.sin(t * 14) * 2.2);
+        const tx = cx - 17 + Math.round(tailWag * 0.6), ty = baseY - 19 + tailWag;
+        fillSfcEllipse(c, tx, ty, 6.5, 6.5, furHi, furMid, furDark, 'fur');
+        fillSfcEllipse(c, tx + 1, ty + 2, 3.5, 3, creamHi, creamMid, creamDeep, 'dither');
+        rect(c, tx - 1, ty, 3, 2, furDeep);
 
-      // 2. Super-Fluffy Spiral Curled Tail (FF6 fur tuft texture!)
-      const tailBob = Math.round(Math.sin(trot) * 1.4);
-      const tx = cx - 18, ty = by - 27 + tailBob;
-      fillSfcEllipse(c, tx, ty, 6.5, 6.5, furHi, furMid, furDark, 'fur');
-      fillSfcEllipse(c, tx + 1, ty + 2, 3.5, 3, creamHi, creamMid, creamDeep, 'dither');
-      // Fluffy outer tail tufts & curl spiral crease
-      px(c, tx - 6, ty - 2, furHi);
-      px(c, tx - 4, ty - 6, furSpec);
-      px(c, tx + 2, ty - 5, furHi);
-      rect(c, tx - 1, ty, 3, 2, furDeep);
+        // Far front leg planted neatly
+        drawSfcDogLeg(cx + 8, baseY - 18, 0, true);
 
-      // 3. Sculpted Torso with FF6-style Fur Shading & Fluffy Urajiro Belly/Chest Ruff!
-      fillSfcEllipse(c, cx - 2, by - 20, 16, 9.5, furHi, furMid, furDark, 'fur');
-      // Sunlit golden ridge tufts along back
-      rect(c, cx - 10, by - 28, 12, 2, furSpec);
-      px(c, cx - 6, by - 29, furHi);
-      px(c, cx - 1, by - 29, furSpec);
-      // White Urajiro underbelly & fluffy chest mane (白いお腹)
-      fillSfcEllipse(c, cx + 1, by - 14, 12, 4, creamHi, creamMid, creamDeep, 'dither');
-      fillSfcEllipse(c, cx + 12, by - 20, 6.5, 6.5, creamHi, creamMid, creamDeep, 'fur');
-      // Chest fur tufts
-      px(c, cx + 17, by - 17, creamHi);
-      px(c, cx + 16, by - 14, creamMid);
+        // Upright sitting torso & plump tucked hind haunch
+        fillSfcEllipse(c, cx - 3, baseY - 17, 12.5, 11.5, furHi, furMid, furDark, 'fur');
+        fillSfcEllipse(c, cx - 9, baseY - 8, 9, 7.5, furHi, furMid, furDark, 'fur');
+        // Tucked white hind paw resting flat on ground
+        rect(c, cx - 7, baseY - 3, 9, 3, creamMid);
+        rect(c, cx - 5, baseY - 3, 7, 2, creamHi);
+        // Fluffy white Urajiro chest ruff
+        fillSfcEllipse(c, cx + 6, baseY - 19, 6.5, 8, creamHi, creamMid, creamDeep, 'fur');
 
-      // 4. Near legs
-      drawSfcDogLeg(cx - 13, by - 16, sA, false);
-      drawSfcDogLeg(cx + 6,  by - 16, sB, false);
+        // Near front leg planted neatly
+        drawSfcDogLeg(cx + 5, baseY - 18, 0, false);
 
-      // 5. Stitched Red Leather Collar & 4-Tone Metallic Golden Bell!
-      bresenhamLine(c, cx + 8, by - 27, cx + 15, by - 21, collarDeep);
-      bresenhamLine(c, cx + 8, by - 26, cx + 15, by - 20, collarRed);
-      bresenhamLine(c, cx + 9, by - 26, cx + 16, by - 20, collarHi);
-      bresenhamLine(c, cx + 8, by - 25, cx + 15, by - 19, collarDeep);
-      const bellX = cx + 16, bellY = by - 18 + Math.round(sA * 0.8);
-      fillPixelCircle(c, bellX, bellY, 2.5, bellDark);
-      fillPixelCircle(c, bellX, bellY, 1.9, bellMid);
-      px(c, bellX - 1, bellY - 1, bellSpec);
-      px(c, bellX, bellY - 1, bellHi);
-      px(c, bellX, bellY + 1, bellDark);
+        // Red collar & golden bell
+        bresenhamLine(c, cx + 2, baseY - 28, cx + 11, baseY - 23, collarDeep);
+        bresenhamLine(c, cx + 2, baseY - 27, cx + 11, baseY - 22, collarRed);
+        bresenhamLine(c, cx + 3, baseY - 27, cx + 12, baseY - 22, collarHi);
+        const bellX = cx + 11, bellY = baseY - 20;
+        fillPixelCircle(c, bellX, bellY, 2.5, bellDark);
+        fillPixelCircle(c, bellX, bellY, 1.9, bellMid);
+        px(c, bellX - 1, bellY - 1, bellSpec);
+        px(c, bellX, bellY - 1, bellHi);
+      } else {
+        // 1. Far legs
+        drawSfcDogLeg(cx - 11, by - 16, sB, true);
+        drawSfcDogLeg(cx + 8,  by - 16, sA, true);
+
+        // 2. Super-Fluffy Spiral Curled Tail (FF6 fur tuft texture!)
+        const tailBob = Math.round(Math.sin(trot) * 1.4);
+        const tx = cx - 18, ty = by - 27 + tailBob;
+        fillSfcEllipse(c, tx, ty, 6.5, 6.5, furHi, furMid, furDark, 'fur');
+        fillSfcEllipse(c, tx + 1, ty + 2, 3.5, 3, creamHi, creamMid, creamDeep, 'dither');
+        // Fluffy outer tail tufts & curl spiral crease
+        px(c, tx - 6, ty - 2, furHi);
+        px(c, tx - 4, ty - 6, furSpec);
+        px(c, tx + 2, ty - 5, furHi);
+        rect(c, tx - 1, ty, 3, 2, furDeep);
+
+        // 3. Sculpted Torso with FF6-style Fur Shading & Fluffy Urajiro Belly/Chest Ruff!
+        fillSfcEllipse(c, cx - 2, by - 20, 16, 9.5, furHi, furMid, furDark, 'fur');
+        // Sunlit golden ridge tufts along back
+        rect(c, cx - 10, by - 28, 12, 2, furSpec);
+        px(c, cx - 6, by - 29, furHi);
+        px(c, cx - 1, by - 29, furSpec);
+        // White Urajiro underbelly & fluffy chest mane (白いお腹)
+        fillSfcEllipse(c, cx + 1, by - 14, 12, 4, creamHi, creamMid, creamDeep, 'dither');
+        fillSfcEllipse(c, cx + 12, by - 20, 6.5, 6.5, creamHi, creamMid, creamDeep, 'fur');
+        // Chest fur tufts
+        px(c, cx + 17, by - 17, creamHi);
+        px(c, cx + 16, by - 14, creamMid);
+
+        // 4. Near legs
+        drawSfcDogLeg(cx - 13, by - 16, sA, false);
+        drawSfcDogLeg(cx + 6,  by - 16, sB, false);
+
+        // 5. Stitched Red Leather Collar & 4-Tone Metallic Golden Bell!
+        bresenhamLine(c, cx + 8, by - 27, cx + 15, by - 21, collarDeep);
+        bresenhamLine(c, cx + 8, by - 26, cx + 15, by - 20, collarRed);
+        bresenhamLine(c, cx + 9, by - 26, cx + 16, by - 20, collarHi);
+        bresenhamLine(c, cx + 8, by - 25, cx + 15, by - 19, collarDeep);
+        const bellX = cx + 16, bellY = by - 18 + Math.round(sA * 0.8);
+        fillPixelCircle(c, bellX, bellY, 2.5, bellDark);
+        fillPixelCircle(c, bellX, bellY, 1.9, bellMid);
+        px(c, bellX - 1, bellY - 1, bellSpec);
+        px(c, bellX, bellY - 1, bellHi);
+        px(c, bellX, bellY + 1, bellDark);
+      }
 
       // 6. Expressive Shiba Head, Perky Sculpted Ears, Urajiro Cheeks & Eyebrow Dots!
-      const hx = cx + 16, hy = by - 30;
+      const hx = isSitting ? (cx + 10) : (cx + 16);
+      const hy = isSitting ? (baseY - 34 + Math.round(Math.sin(t * 3.8) * 0.7)) : (by - 30);
       // Far ear
       for (let ey = 0; ey < 8; ey++) {
         const w = Math.max(1, Math.round(ey * 0.8));
@@ -4138,6 +5946,456 @@
 
       applySfcOutline(c, 128, 128, [34, 18, 12, 240], [74, 42, 22, 225]);
       applySpriteTint(c, 128, 128, pal.ambient, pal.ambientAmt * 0.5);
+    }
+
+    /* =========================================================================
+       7B. VERY RARE OPPOSITE-DIRECTION VISITOR: CYBORG "SLYLLLY" & BEER MUG TOAST (乾杯!)
+           Reference-faithful 16-bit pixel rig extracted from slyllly4面図.png + IMG_7922_2.png!
+           Very rarely walks from the opposite direction of the Bear and clinks frosty beer mugs!
+    ========================================================================= */
+    const cyborgSpriteCanvas = document.createElement('canvas');
+    cyborgSpriteCanvas.width = 128;
+    cyborgSpriteCanvas.height = 128;
+    const cyborgCtx = cyborgSpriteCanvas.getContext('2d');
+
+    const CYBORG_RIG_RAW = {"w":33,"h":98,"coatHemY":66,"shoeW":27,"shoeH":13,"palette":["#10121c","#2e323e","#525866","#7c8292","#aab0c0","#dce2ee","#8e1014","#d01a18","#ff2a22","#ff9276","#928c80","#c2bcac","#e4decc","#f6f2e4","#fffef8","#1a1d24","#343842","#4e5460","#727a88","#8a5208","#c27c0e","#eea816","#ffce30","#fff08a","#12141a","#262a34"],"upper":["10.5YP4Y13.","8.YYPPQRQKKSCRZYYPP8.","7.YQK3EDB4EKCQPKRY7.","5.BZKCRCRQPC3EKRKESDJG7.","4.CQKEKCRSK4ELDSEESDIJY6.","4.YC3ELEKDS4CRSEDSSGIS6.","3.ZSRQQCCRRSSQ3SCSCS4QKB5.","3.CLEESPCEKEES3ELCRSBCSKSD5.","..YD3EKRKEEKERSDKEKCRSSKLSEQ4.","..YKEKEEQK3EKCDSRSSKKEECDSERY3.","..Y4EKQE3KSRKSRSCSSCSCQZKCPYY.","..YQCCSCRSSRQZQSCZCRKEESRJYCCSSP.","..YRKSCRCS3CSRPSCSQQSESCRQDGBSQY","3.CL4EQSSQSECYRECSDRSSRQSQQDGY","3.PSEKEDRCRBRCKPYKRRSRRBCRRQDSGY","3.YBKEEKRQBRBBQQYRDKKEKCSEKCCKQY","3.YRRSSRSDCBRRSZYRL3ESRKEDGQDQY","4.CE3KPSKZSKCYQRKSSKKCSEDGQSZ.","4.YSSEERQSRSCYQKPCL3MRCEKRZRY.","4.YPB3CZYZYYZSQPCNMPZQYRRQZP..","5.YPPYPYRZPYZSLMRQNLQKLKLSY3.","5.YBQGCCQRPPYKNNSKCMMLNNMSY3.","5.YPZZGSBRPPYYKOKKSYZRM3LK3.","3.PPYYPPYQQBZB3YLNMMYYSKLKKSY..","..Y3RQQZPYP3YBYPYQLOKYQS3KCY..","..P5RCRRQQZZ3YPYKMKSQCCSKR3.","..Z3R5Q5RQBYYSLYKLKKSSB3.","..PB7ZYYPZPQQCRBQQKOLKMLP3.","..YYQ4RB9YQRRBQCLMEQY3.","3.QCRRQP3Y3P5YPZRQYYQZP4.","..YRQRQ3YZ5RQB5YZPZ3Y4.","..ZRRQYYZRR5Z3RZ3YQQZQPY4.","..ZRQYYZQZZQQRQQPZQRQ3YQZPRPY3.","..QRYYZQPBB3ZBQRQPQRQ3YPZZPY3.","..QBYYQPQYBQBZPPYQQPQRQ3YPYPR3.","..QYYZZQBYQ5RBYRBBRRPQQYQQS3.","..BYY4Q13R3QYYRBRY..",".YZYPZ3Q14RBQPPQQBP..",".3YZZ3Q13RQRPPYZRQY..","YYZYRP3Q12RQ3R3YZYP..","YYRPBZ3Q12RQRRZ5YTZ.","YYZQQP3Q12RBRRQ5YRQ.",".YPQPP3Q15RZ5YPZ.",".PRZYY3Q14RP3YPRRP..",".ZRRYP3Q12RQ5YRQRQY.","YZRRZY3Q12RYYPYYQ4RY.","YZRRQP3Q12RP3YZRRQRQY.",".PCRRZ3Q12RYYPQ6RY.","YYZQZP3Q12RQQ3RQRQRQY.","YZQPZP3Q12RQRRQQ4RQY.","YBQQRB3Q12RPZZPP3ZQY..","YZRQRP3Q15RQQR3QY..","YQ3R4Q13RQ7RY..","YQ4R3Q17RQQRRY..","YQRRQR3Q13RQRRQPZZRY..","YB4R3Q16RPRZQRY..","YQRRQR3Q12RQRRZQQZRQYY.","YB4R3Q12RQRQBRZQRQYY.","YBRRQR3Q12RQQZRZQRRQYY.","YP4R3Q12RZZQBB3RBYY.","YPRRQR3Q15RZRRQQQYY.","YY7RBP16RQQBPY.","YPRRQRQRQRB16RQQBYY.",".Y8RCB14QCQQZP..",".YZR23Q2QZY..","..3YPQPQPQPQPQPQPQPQPQPQPQQZYY..","..YYB22PQQY3.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33."],"nearArm":["33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","6.PRP9YQRY12.","6.QRQZPBQYZBPYRQP12.","6.QRZQQRRZQRZPQRP12.","6.RRQZRQRP3RPRRB12.","6.RRQZZRRZRRZZRRP12.","6.3RZYQQPRQYQRQP12.","6.RRQRZBZZPZQRRZY12.","6.13RYQ12.","6.RRQRQRQRQRQRQPQ12.","6.12RQYY12.","6.RRQRQ3RQRQRQYY12.","6.6RQQ4RQYY12.","6.RRQ3RQBZBQQ3Y12.","6.5RBQBQZQPPQQ12.","6.RRQR5QBQRPBP12.","6.Q5RQBQBRRPZR12.","6.YZZQRR3QRQRQPQ12.","6.P3Q9RZQ12.","6.PQRRQRQRQRQRRZZ12.","6.QP11RQP12.","6.RPQRQRQ5RQRP12.","6.RBZ5RQB3ZYP12.","6.QRYQRRBZPPQZRBP12.","6.RRPQRPQPRZRZBYP12.","6.QRZYPPRQPP3YZZPYP.RQRR4.","11.QPYZZQUVVUQTUP4R4.","11.YYRQU4WUQQUP4R4.","12.YRV5WVTQRQY.RR4.","11.PZV7WUUQYPPRR4.","11.YQV4WVUR3QPWRZ5.","11.PPT3WUQURQQRPTQYY4.","11.YYQWVRU3WUQURYTPY4.","12.YZUQV3WVUT.3QY5.","12.PPTUWWVU.QQZQUYY5.","12.PY..VUT.3QTWVYY5.","13.YPUT.QP.UW.QPYY5.","13.PYQQPQUUTTQY8.","19.T.Q3Y8.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33.","33."],"shoe":["3.YESMRNSEDQ14.","3.YLKMSOSLCPYY12.","..YYLKMSOSFYRRP12.",".YSRSKLSMRCPZZSB11.",".YFKCSSCSQQPBZSKCYZ8.",".YCRQRQR3QRQRYSKMPYPY5.",".YQY3RQ5RBRYRQSEERY4.",".PRBZ9RPQPQ3KOCY3.",".ZRRZB8QZQQNOOESOQ3.","YPQQ3PZPZZ3BQZQFMMNCSSY..","YQESEEKDSCCRRQRBPR3SCRBY..",".ZEKC7O3NFSKSDSKERY..","3.3QR3CSCR4QZPYPZPY3."]};
+
+    const CYBORG_DARKEN_MAP = {
+      14: 13, 13: 12, 12: 11, 11: 10, 10: 10,
+      5: 4, 4: 3, 3: 2, 2: 1, 1: 1,
+      18: 17, 17: 16, 16: 15, 15: 24,
+      25: 24,
+    };
+
+    const CYBORG_RIG = {
+      w: CYBORG_RIG_RAW.w,
+      h: CYBORG_RIG_RAW.h,
+      coatHemY: CYBORG_RIG_RAW.coatHemY,
+      shoeW: CYBORG_RIG_RAW.shoeW,
+      shoeH: CYBORG_RIG_RAW.shoeH,
+      pal: CYBORG_RIG_RAW.palette,
+      upper: decodeBearLayer(CYBORG_RIG_RAW.upper, CYBORG_RIG_RAW.w, CYBORG_RIG_RAW.h),
+      nearArm: decodeBearLayer(CYBORG_RIG_RAW.nearArm, CYBORG_RIG_RAW.w, CYBORG_RIG_RAW.h),
+      shoe: decodeBearLayer(CYBORG_RIG_RAW.shoe, CYBORG_RIG_RAW.shoeW, CYBORG_RIG_RAW.shoeH),
+    };
+
+    const cyborgState = {
+      active: null,             // null | { x, dir, speed, phase, toastDone }
+      toast: null,              // null | { phase, phaseT, t, bearDir, midX, foamDrops, announced }
+      nextAutoSpawn: 75 + Math.random() * 90, // genuinely very rare ("ごくまれに")
+    };
+
+    function spawnCyborg(nearBear = false) {
+      if (cyborgState.active) return false;
+      // If Bear is camping when explicitly summoned, end camp so they can pass & clink mugs!
+      if (campState.active) {
+        if (!nearBear) return false;
+        campState.active = null;
+      }
+      // Strictly walks from the OPPOSITE direction of the Bear!
+      const bearDir = walker.dir;
+      const cybDir = -bearDir;
+      let startX;
+      if (nearBear) {
+        // Place comfortably ahead of Bear so they meet & toast smoothly within ~2 seconds!
+        walker.x = clamp(walker.x, 150, VW - 150);
+        startX = clamp(walker.x + bearDir * 105, 60, VW - 60);
+      } else {
+        startX = cybDir === -1 ? (VW + 44) : -44;
+      }
+      cyborgState.active = {
+        x: startX,
+        dir: cybDir,
+        speed: 24,
+        phase: Math.random() * Math.PI * 2,
+        toastDone: false,
+      };
+      cyborgState.toast = null;
+      showToast('✦ 反対側からSLYLLLYが歩いてきた…！');
+      return true;
+    }
+    window.__spawnCyborg = spawnCyborg;
+
+    function updateCyborgAndToast(dt) {
+      // Handle active Beer Mug Toast (GooShaN!!) sequence
+      if (cyborgState.toast && cyborgState.active) {
+        const te = cyborgState.toast;
+        const cyb = cyborgState.active;
+        te.t += dt;
+        te.phaseT += dt;
+
+        // Keep CHILLY & SLYLLLY cleanly spaced at exact rim-to-rim clink distance (45 virtual px!)
+        const targetBearX = te.midX - te.bearDir * 22.5;
+        const targetCybX = te.midX + te.bearDir * 22.5;
+        walker.x += (targetBearX - walker.x) * Math.min(1, dt * 8);
+        cyb.x += (targetCybX - cyb.x) * Math.min(1, dt * 8);
+
+        // Animate flying beer foam drops during clink!
+        for (const d of te.foamDrops) {
+          d.age += dt;
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          d.vy += 240 * dt;
+        }
+
+        if (te.phase === 'raise') {
+          if (te.phaseT >= 0.85) {
+            te.phase = 'clink';
+            te.phaseT = 0;
+            // Spawn joyful splashing golden beer foam drops right at the clink!
+            te.foamDrops = [];
+            for (let i = 0; i < 12; i++) {
+              const ang = -Math.PI * (0.15 + Math.random() * 0.7);
+              const spd = 48 + Math.random() * 82;
+              te.foamDrops.push({
+                x: 0, y: 0,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd - 20,
+                size: i % 3 === 0 ? 5 : 4,
+                col: i % 3 === 0 ? '#ffd84a' : '#ffffff',
+                age: 0,
+                maxAge: 0.75 + Math.random() * 0.45,
+              });
+            }
+            if (!te.announced) {
+              te.announced = true;
+              showToast('🍺 CHILLYとSLYLLLYがビールジョッキで乾杯した！');
+            }
+          }
+        } else if (te.phase === 'clink') {
+          if (te.phaseT >= 1.65) {
+            te.phase = 'drink';
+            te.phaseT = 0;
+          }
+        } else if (te.phase === 'drink') {
+          if (te.phaseT >= 1.95) {
+            te.phase = 'lower';
+            te.phaseT = 0;
+          }
+        } else if (te.phase === 'lower') {
+          if (te.phaseT >= 0.8) {
+            cyb.toastDone = true;
+            cyborgState.toast = null;
+          }
+        }
+        return;
+      }
+
+      // Rare automatic spawn from opposite direction
+      if (!cyborgState.active) {
+        cyborgState.nextAutoSpawn -= dt;
+        if (cyborgState.nextAutoSpawn <= 0) {
+          // Only auto-spawn while Bear is walking (not camping) and reasonably positioned
+          if (!campState.active && Math.random() < 0.65) {
+            spawnCyborg(false);
+            cyborgState.nextAutoSpawn = 125 + Math.random() * 125;
+          } else {
+            cyborgState.nextAutoSpawn = 45 + Math.random() * 45;
+          }
+        }
+        return;
+      }
+
+      // Walk Cyborg across the bridge in opposite direction
+      const cyb = cyborgState.active;
+      cyb.x += cyb.dir * cyb.speed * dt;
+
+      // Detect passing head-on with Bear -> Trigger Beer Mug Toast (乾杯)!
+      if (!cyb.toastDone && !campState.active) {
+        const dx = cyb.x - walker.x;
+        const approaching = (dx * walker.dir) > 0 && (cyb.dir === -walker.dir);
+        const dist = Math.abs(dx);
+        const midX = (walker.x + cyb.x) * 0.5;
+        if (approaching && dist <= 48 && midX >= 95 && midX <= VW - 95) {
+          cyborgState.toast = {
+            phase: 'raise',     // 'raise' -> 'clink' -> 'drink' -> 'lower'
+            phaseT: 0,
+            t: 0,
+            bearDir: walker.dir,
+            midX,
+            foamDrops: [],
+            announced: false,
+          };
+          return;
+        }
+      }
+
+      // Despawn cleanly once Cyborg exits the opposite edge of the bridge
+      if ((cyb.dir === 1 && cyb.x > VW + 54) || (cyb.dir === -1 && cyb.x < -54)) {
+        cyborgState.active = null;
+        cyborgState.toast = null;
+      }
+    }
+
+    function renderCyborgSprite(t, pal, toastEv = null) {
+      const c = cyborgCtx;
+      c.clearRect(0, 0, 128, 128);
+
+      const isToasting = Boolean(toastEv);
+      const walk = t * 5.1;
+      const stride = isToasting ? 0 : Math.sin(walk);
+      const strideCos = isToasting ? -0.2 : Math.cos(walk);
+      const bob = isToasting
+        ? (toastEv.phase === 'clink' ? Math.round(Math.sin(t * 10) * -1.2) : (toastEv.phase === 'drink' ? Math.round(Math.sin(t * 9) * -0.9) : 0))
+        : Math.round(-Math.cos(walk * 2.0) * 1.4);
+
+      const w = CYBORG_RIG.w, h = CYBORG_RIG.h, cPal = CYBORG_RIG.pal;
+      const coatHemY = CYBORG_RIG.coatHemY;
+      const swShoe = CYBORG_RIG.shoeW, shShoe = CYBORG_RIG.shoeH, shoeData = CYBORG_RIG.shoe;
+
+      const ox = Math.round(64 - w / 2);
+      const oy = 121 - h;
+
+      // 1. Subtle iconic Red & Yellow Chainsaw Blade peeking at far right wrist (matching IMG_7922_2.png!)
+      const csDx = Math.round(stride * 2.8);
+      const csX = ox + 26 + csDx;
+      const csY = oy + 63 + bob;
+      rect(c, csX, csY, 6, 2, cPal[22]);
+      rect(c, csX, csY + 2, 5, 4, cPal[21]);
+      rect(c, csX + 5, csY + 2, 1, 4, cPal[20]);
+      for (let cy = 6; cy < 17; cy++) {
+        px(c, csX + 1, csY + cy, (cy & 1) === 0 ? cPal[3] : cPal[1]);
+        px(c, csX + 5, csY + cy, (cy & 1) === 0 ? cPal[3] : cPal[1]);
+        rect(c, csX + 2, csY + cy, 3, 1, cPal[7]);
+        px(c, csX + 3, csY + cy, cPal[8]);
+      }
+      px(c, csX + 3, csY + 17, cPal[7]);
+
+      // 2. Solid black pants pelvis under hoodie hem
+      c.fillStyle = cPal[24];
+      c.fillRect(ox + 7, oy + coatHemY - 2 + bob, 18, 8);
+
+      // 3. Hip-pivoted Black Jogger Legs + Complete Shell-Toe Sneakers!
+      function drawCybLeg(hipX, swing, swingCos, isFar) {
+        const ankleDx = swing * 7.6;
+        const lift = Math.max(0, swingCos) * 3.4;
+        const hipY = coatHemY - 2 + bob;
+        const ankleY = (h - shShoe + 1) - lift;
+        const kneeBend = swingCos > 0 ? 1.8 : (swing > 0 ? 0.8 : -0.3);
+        const kneeX = hipX + ankleDx * 0.52 + kneeBend;
+        const kneeY = (hipY + ankleY) * 0.50;
+
+        for (let s = 0; s <= 20; s++) {
+          const f = s / 20;
+          const lx = f < 0.5 ? lerp(hipX, kneeX, f * 2) : lerp(kneeX, hipX + ankleDx, (f - 0.5) * 2);
+          const ly = f < 0.5 ? lerp(hipY, kneeY, f * 2) : lerp(kneeY, ankleY, (f - 0.5) * 2);
+          const hw = Math.round(5.8 - f * 1.4 + (f > 0.88 ? 0.5 : 0));
+          const ix = Math.round(lx), iy = Math.round(ly);
+          for (let dx = -hw; dx <= hw; dx++) {
+            const nf = (dx + hw) / (hw * 2);
+            const dither = ((ix + dx + iy) & 1) === 0;
+            let ci;
+            if (isFar) ci = 24;
+            else if (nf < 0.22) ci = 24;
+            else if (nf > 0.72) ci = dither ? 16 : 25;
+            else if (nf > 0.45) ci = 25;
+            else ci = 15;
+            c.fillStyle = cPal[ci];
+            c.fillRect(ox + ix + dx, oy + iy, 1, 2);
+          }
+        }
+        const shoeOx = Math.round(ox + hipX + ankleDx - 7);
+        const shoeOy = Math.round(oy + ankleY);
+        const tilt = (lift > 1.8 && swing > 0.15) ? 1 : ((lift > 1.8 && swing < -0.15) ? -1 : 0);
+        for (let sy = 0; sy < shShoe; sy++) {
+          const rowOff = sy * swShoe;
+          for (let sx = 0; sx < swShoe; sx++) {
+            const v = shoeData[rowOff + sx];
+            if (v < 0) continue;
+            const ci = isFar ? (CYBORG_DARKEN_MAP[v] ?? v) : v;
+            const ty = sy + (sx > 14 ? tilt : 0);
+            c.fillStyle = cPal[ci];
+            c.fillRect(shoeOx + sx, shoeOy + ty, 1, 1);
+          }
+        }
+      }
+
+      drawCybLeg(18.0, -stride, -strideCos, true);
+      drawCybLeg(14.5, stride, strideCos, false);
+
+      // 4. Upper Body (Riveted Gunmetal Helmet, Glowing Red Lenses, Skull Jaw, Charcoal Hoodie & Yellow Harness!)
+      for (let y = 0; y < h; y++) {
+        const py = oy + y + bob;
+        const rowOff = y * w;
+        let x = 0;
+        while (x < w) {
+          const v = CYBORG_RIG.upper[rowOff + x];
+          if (v < 0) { x++; continue; }
+          let xEnd = x + 1;
+          while (xEnd < w && CYBORG_RIG.upper[rowOff + xEnd] === v) xEnd++;
+          c.fillStyle = cPal[v];
+          c.fillRect(ox + x, py, xEnd - x, 1);
+          x = xEnd;
+        }
+      }
+
+      // Glowing crimson optical visor pulse (extra joyful flare during beer clink!)
+      const lensPulse = (isToasting && toastEv.phase === 'clink')
+        ? 1.0
+        : (0.45 + 0.55 * Math.sin(t * 4.2));
+      if (lensPulse > 0.65) {
+        rect(c, ox + 29, oy + 12 + bob, 3, 4, '#ff2a22');
+        px(c, ox + 30, oy + 13 + bob, '#ffb399');
+        px(c, ox + 26, oy + 3 + bob, '#ff9276');
+      }
+
+      // 5. Near Arm:
+      //    - While toasting: charcoal hoodie sleeve + chunky GOLDEN-YELLOW MECHANICAL GAUNTLET holding frosty beer mug!
+      //    - While walking: locked shoulder shear swing!
+      if (isToasting) {
+        const shX = ox + 12, shY = oy + 41 + bob;
+        let pawX = ox + 36, pawY = oy + 40 + bob;
+        let mugTilt = 0, drinkLvl = 0;
+
+        if (toastEv.phase === 'raise') {
+          const p = clamp(toastEv.phaseT / 0.85, 0, 1);
+          const ease = p * p * (3 - 2 * p);
+          pawX = Math.round(lerp(ox + 20, ox + 37, ease));
+          pawY = Math.round(lerp(oy + 65, oy + 38, ease)) + bob;
+        } else if (toastEv.phase === 'clink') {
+          const pop = toastEv.phaseT < 0.2 ? Math.sin((toastEv.phaseT / 0.2) * Math.PI) * 3 : 0;
+          pawX = Math.round(ox + 38 + pop);
+          pawY = Math.round(oy + 36 - pop * 0.6) + bob;
+          mugTilt = 1;
+        } else if (toastEv.phase === 'drink') {
+          const p = clamp(toastEv.phaseT / 1.95, 0, 1);
+          const pull = p < 0.22 ? (p / 0.22) : (p > 0.82 ? (1 - p) / 0.18 : 1);
+          const gulp = (p > 0.22 && p < 0.82) ? Math.sin(t * 14) * 1.1 : 0;
+          pawX = Math.round(lerp(ox + 37, ox + 31, pull));
+          pawY = Math.round(lerp(oy + 38, oy + 26, pull) + gulp) + bob;
+          mugTilt = -2 * pull;
+          drinkLvl = p * 0.45;
+        } else {
+          const p = clamp(toastEv.phaseT / 0.8, 0, 1);
+          const ease = p * p * (3 - 2 * p);
+          pawX = Math.round(lerp(ox + 36, ox + 19, ease));
+          pawY = Math.round(lerp(oy + 39, oy + 66, ease)) + bob;
+          drinkLvl = 0.45;
+        }
+
+        // Frothy golden beer mug held right in front of the golden power gauntlet!
+        drawPixelBeerMug(c, pawX + 7, pawY - 2, mugTilt, drinkLvl);
+
+        // Dark charcoal hoodie sleeve (shoulder -> elbow -> cuff)
+        const elbowX = Math.round(lerp(shX, pawX, 0.46) - 2);
+        const elbowY = Math.round(lerp(shY, pawY, 0.56) + 7);
+        for (let s = 0; s <= 14; s++) {
+          const f = s / 14;
+          const ax = f < 0.5 ? lerp(shX, elbowX, f * 2) : lerp(elbowX, pawX - 4, (f - 0.5) * 2);
+          const ay = f < 0.5 ? lerp(shY, elbowY, f * 2) : lerp(elbowY, pawY, (f - 0.5) * 2);
+          const r = Math.round(4.8 - f * 0.9);
+          const iax = Math.round(ax), iay = Math.round(ay);
+          for (let dy = -r; dy <= r; dy++) {
+            const nf = (dy + r) / (r * 2);
+            const ci = nf < 0.22 ? 18 : (nf < 0.52 ? 17 : (nf < 0.82 ? 16 : 15));
+            c.fillStyle = cPal[ci];
+            c.fillRect(iax - 1, iay + dy, 3, 1);
+          }
+        }
+        // Chunky Golden-Yellow Mechanical Power Gauntlet gripping the mug handle!
+        rect(c, pawX - 5, pawY - 4, 9, 9, cPal[20]);
+        rect(c, pawX - 4, pawY - 3, 7, 7, cPal[21]);
+        rect(c, pawX - 4, pawY - 3, 6, 3, cPal[22]);
+        rect(c, pawX - 3, pawY - 3, 3, 1, cPal[23]);
+        // Articulated mechanical knuckle ridges!
+        rect(c, pawX + 2, pawY - 2, 2, 1, cPal[19]);
+        rect(c, pawX + 2, pawY,     2, 1, cPal[19]);
+        rect(c, pawX + 2, pawY + 2, 2, 1, cPal[19]);
+      } else {
+        const arm = CYBORG_RIG.nearArm;
+        for (let y = 36; y < h; y++) {
+          const armF = Math.max(0, (y - 36) / 38);
+          const adx = Math.round(-stride * 3.8 * armF);
+          const ady = bob - Math.round(Math.abs(stride) * 0.7 * armF);
+          const rowOff = y * w;
+          const py = oy + y + ady;
+          let x = 0;
+          while (x < w) {
+            const v = arm[rowOff + x];
+            if (v < 0) { x++; continue; }
+            let xEnd = x + 1;
+            while (xEnd < w && arm[rowOff + xEnd] === v) xEnd++;
+            c.fillStyle = cPal[v];
+            c.fillRect(ox + x + adx, py, xEnd - x, 1);
+            x = xEnd;
+          }
+        }
+      }
+
+      // Crisp 1px SFC outline + atmospheric lighting tint
+      applySfcOutline(c, 128, 128, [16, 18, 28, 248], [46, 50, 62, 232]);
+      applySpriteTint(c, 128, 128, pal.ambient, pal.ambientAmt * 0.42);
+    }
+
+    // Draw joyful Beer Clink Sparkle, Flying Foam Drops & Retro Pixel "カンパイ!!" Pop-up!
+    function drawBeerToastFxOnMain(ctx, feetRealY) {
+      const te = cyborgState.toast;
+      if (!te) return;
+
+      const midRealX = Math.round(te.midX * PIXEL_SCALE);
+      const clinkY = feetRealY - 132;
+
+      if (te.phase === 'clink') {
+        const p = clamp(te.phaseT / 1.65, 0, 1);
+
+        // 1. Golden 8-way pixel impact starburst right where the two beer mugs clink!
+        if (te.phaseT < 0.75) {
+          const sp = te.phaseT / 0.75;
+          const alpha = clamp(1 - sp, 0, 1);
+          const rIn = Math.round(8 + sp * 16);
+          const rOut = Math.round(24 + sp * 34);
+          for (let i = 0; i < 8; i++) {
+            const ang = (i / 8) * Math.PI * 2 + 0.25;
+            for (let s = rIn; s <= rOut; s += 4) {
+              const sx = Math.round(midRealX + Math.cos(ang) * s);
+              const sy = Math.round(clinkY + Math.sin(ang) * s);
+              ctx.fillStyle = (s < (rIn + rOut) * 0.5)
+                ? `rgba(255, 252, 212, ${alpha.toFixed(2)})`
+                : `rgba(255, 212, 64, ${(alpha * 0.85).toFixed(2)})`;
+              ctx.fillRect(sx - (sx % 2), sy - (sy % 2), 4, 4);
+            }
+          }
+          // Bright center flash on clink frame
+          if (te.phaseT < 0.18) {
+            ctx.fillStyle = 'rgba(255, 255, 235, 0.92)';
+            ctx.fillRect(midRealX - 8, clinkY - 8, 16, 16);
+          }
+        }
+
+        // 2. Splashing golden & snowy beer foam droplets arcing upward!
+        for (const d of te.foamDrops) {
+          if (d.age > d.maxAge) continue;
+          const a = clamp(1 - d.age / d.maxAge, 0, 1);
+          ctx.globalAlpha = a;
+          ctx.fillStyle = d.col;
+          const dx = Math.round(midRealX + d.x);
+          const dy = Math.round(clinkY + d.y);
+          ctx.fillRect(dx - (dx % 2), dy - (dy % 2), d.size, d.size);
+        }
+        ctx.globalAlpha = 1;
+
+        // 3. Crisp Retro Pixel "GooShaN!!" Floating Banner above the clinking mugs!
+        const popY = clinkY - 76 - Math.round(Math.sin(Math.min(1, te.phaseT * 4) * Math.PI * 0.5) * 14);
+        const bannerAlpha = p > 0.82 ? clamp((1 - p) / 0.18, 0, 1) : clamp(te.phaseT / 0.15, 0, 1);
+        ctx.save();
+        ctx.globalAlpha = bannerAlpha;
+        const bw = 176, bh = 38;
+        const bx = Math.round(midRealX - bw / 2);
+        const by = Math.round(popY - bh / 2);
+        ctx.fillStyle = 'rgba(16, 20, 38, 0.88)';
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeStyle = '#ffd566';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(bx + 1.5, by + 1.5, bw - 3, bh - 3);
+        ctx.font = '24px "DotGothic16", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#24140a';
+        ctx.fillText('GooShaN!!', midRealX + 2, popY + 3);
+        ctx.fillStyle = '#fff5cc';
+        ctx.fillText('GooShaN!!', midRealX, popY + 1);
+        ctx.restore();
+      }
     }
 
     /* =========================================================================
@@ -4898,9 +7156,13 @@
 
       let targetPan = 0.5;
       if (boxRatio < 1.05 && boxRatio < canvasRatio) {
-        // Portrait smartphone: smoothly track Bear + Shiba Inu (and frame Great Buddha when emerging!)
+        // Portrait smartphone: smoothly track Bear + Shiba Inu (and frame Toast, Campfire, or Great Buddha!)
         const visVW = VH * boxRatio;
-        let focusX = clamp(walker.x + walker.dir * 16, 40, VW - 40);
+        let focusX = cyborgState.toast
+          ? clamp(cyborgState.toast.midX, 40, VW - 40)
+          : (campState.active
+            ? clamp(walker.x + campState.active.dir * 26, 40, VW - 40)
+            : clamp(walker.x + walker.dir * 16, 40, VW - 40));
         if (daibutsuEvent.active) {
           focusX = lerp(focusX, daibutsuEvent.active.x, 0.68);
         }
@@ -4926,14 +7188,16 @@
       // Smoothly approach slider hour (shortest path or direct slide)
       state.smoothHour += (state.hour - state.smoothHour) * Math.min(1, dt * 8);
 
-      // Update walking direction based on hour:
+      // Update walking direction based on hour (pauses when camping OR clinking beer mugs with Cyborg!):
       // Morning~Day (4:00..15:59) -> Right (通学)
       // Evening~Night (16:00..3:59) -> Left (帰宅)
       const targetDir = (state.hour >= 4 && state.hour < 16) ? 1 : -1;
-      walker.dir = targetDir;
-      walker.x += walker.dir * walker.speed * dt;
-      if (walker.dir === 1 && walker.x > VW + 48) walker.x = -48;
-      if (walker.dir === -1 && walker.x < -48) walker.x = VW + 48;
+      if (!campState.active && !cyborgState.toast) {
+        walker.dir = targetDir;
+        walker.x += walker.dir * walker.speed * dt;
+        if (walker.dir === 1 && walker.x > VW + 48) walker.x = -48;
+        if (walker.dir === -1 && walker.x < -48) walker.x = VW + 48;
+      }
 
       // Occasional storm lightning
       if (state.weatherKind === 'storm') {
@@ -4948,6 +7212,14 @@
       updateRareEvent(dt);
       updateDaibutsuEvent(dt);
       updateLittleGirl(dt);
+      if (!cyborgState.active) {
+        updateBearCamp(dt);
+      } else {
+        // Keep Shiba offset smoothly positioned behind Bear's heel while Cyborg & Bear clink mugs!
+        const targetShibaDist = cyborgState.toast ? -30 : 34;
+        campState.shibaOffsetX += (targetShibaDist - campState.shibaOffsetX) * Math.min(1, dt * 5.0);
+      }
+      updateCyborgAndToast(dt);
       updateMobileCamera(dt);
 
       const pal = getScenePalette(state.smoothHour, state.weatherKind);
@@ -4979,11 +7251,19 @@
       }
       mainCtx.drawImage(bgCanvas, 0, 0, VW, VH, 0, 0, VW * PIXEL_SCALE, VH * PIXEL_SCALE);
 
-      // --- PASS 1B (High-Detail SFC FF Boss Sprites): UFO & King Ghidorah in Distant Sky ---
-      if (rareEvent.active && rareEvent.active.type === 'ufo') {
-        drawUfoOnMain(mainCtx, rareEvent.active);
-      } else if (rareEvent.active && rareEvent.active.type === 'ghidorah') {
-        drawGhidorahOnMain(mainCtx, rareEvent.active);
+      // --- PASS 1B (High-Detail SFC FF Boss & Sky Event Sprites in Distant Sky) ---
+      if (rareEvent.active) {
+        if (rareEvent.active.type === 'ufo') {
+          drawUfoOnMain(mainCtx, rareEvent.active);
+        } else if (rareEvent.active.type === 'ghidorah') {
+          drawGhidorahOnMain(mainCtx, rareEvent.active);
+        } else if (rareEvent.active.type === 'meteor') {
+          drawMeteorOnMain(mainCtx, rareEvent.active);
+        } else if (rareEvent.active.type === 'supergirl') {
+          drawSupergirlOnMain(mainCtx, rareEvent.active, pal);
+        } else if (rareEvent.active.type === 'airplane') {
+          drawAirplaneOnMain(mainCtx, rareEvent.active, pal);
+        }
       }
 
       // --- PASS 2 (640×360 -> 1920×1080): Near Clouds + Mountains + Truss Towers ---
@@ -5035,31 +7315,102 @@
         mainCtx.restore();
       }
 
-      // 2. Main Walker: Pixelated Bear Character + Companion Shiba Inu
-      renderBearSprite(t, pal, isRaining);
-      renderShibaSprite(t, pal);
+      // 2. Very Rare Opposite-Direction Visitor: Pixelated Cyborg "Slyllly"!
+      if (cyborgState.active) {
+        const cyb = cyborgState.active;
+        const cybToast = cyborgState.toast;
+        renderCyborgSprite(t + cyb.phase, pal, cybToast);
+        const cybRealX = Math.round(cyb.x * PIXEL_SCALE);
+        const cybFeetY = cybToast ? feetRealY : (feetRealY - 3);
+        mainCtx.fillStyle = 'rgba(10, 12, 24, 0.34)';
+        mainCtx.fillRect(cybRealX - 38, cybFeetY - 5, 76, 9);
+        mainCtx.save();
+        mainCtx.translate(cybRealX, cybFeetY - 242);
+        if (cyb.dir === -1) mainCtx.scale(-1, 1);
+        mainCtx.drawImage(cyborgSpriteCanvas, 0, 0, 128, 128, -128, 0, 256, 256);
+        mainCtx.restore();
+      }
 
+      // 3. Main Bear Character + Companion Shiba Inu (Walking, Cozy Campfire, OR Beer Mug Toast!)
+      const isCamping = Boolean(campState.active);
+      const toastEv = cyborgState.toast;
+      const activeDir = isCamping ? campState.active.dir : (toastEv ? toastEv.bearDir : walker.dir);
       const bearRealX = Math.round(walker.x * PIXEL_SCALE);
-      const shibaRealX = Math.round((walker.x + walker.dir * 34) * PIXEL_SCALE);
+      const shibaRealX = Math.round((walker.x + activeDir * campState.shibaOffsetX) * PIXEL_SCALE);
 
-      // Soft contact shadows under feet on bridge sidewalk
-      mainCtx.fillStyle = 'rgba(10, 12, 24, 0.34)';
-      mainCtx.fillRect(bearRealX - 42, feetRealY - 5, 84, 9);
-      mainCtx.fillRect(shibaRealX - 36, feetRealY - 4, 72, 8);
+      if (isCamping) {
+        const ev = campState.active;
+        renderBearCampingSprite(t, pal, isRaining);
+        renderShibaSprite(t, pal, true);
 
-      // Draw Main Bear Character (256×256px crisp integer 2× of 128×128 offscreen buffer)
-      mainCtx.save();
-      mainCtx.translate(bearRealX, feetRealY - 242);
-      if (walker.dir === -1) mainCtx.scale(-1, 1);
-      mainCtx.drawImage(bearSpriteCanvas, 0, 0, 128, 128, -128, 0, 256, 256);
-      mainCtx.restore();
+        const fireRealX = bearRealX + activeDir * 124;
+        const fireRealY = feetRealY - 34;
 
-      // Draw Shiba Inu (256×256px crisp integer 2× of 128×128 offscreen buffer)
-      mainCtx.save();
-      mainCtx.translate(shibaRealX, feetRealY - 242);
-      if (walker.dir === -1) mainCtx.scale(-1, 1);
-      mainCtx.drawImage(shibaSpriteCanvas, 0, 0, 128, 128, -128, 0, 256, 256);
-      mainCtx.restore();
+        // Warm flickering campfire ambient glow on bridge, Bear & sitting Shiba!
+        let glowScale = 1.0;
+        if (ev.phase === 'setup') glowScale = clamp(ev.phaseT / 0.8, 0.1, 1);
+        else if (ev.phase === 'relax') glowScale = 0.65;
+        else if (ev.phase === 'pack') glowScale = clamp(1 - ev.phaseT / 0.75, 0, 0.65);
+
+        if (glowScale > 0.05) {
+          const flicker = 0.9 + 0.1 * Math.sin(t * 13.5) + 0.06 * Math.sin(t * 23);
+          const glowR = Math.round(165 * glowScale * flicker);
+          const baseAlpha = (0.18 + pal.winGlow * 0.34) * glowScale;
+          const grad = mainCtx.createRadialGradient(fireRealX, fireRealY, 10, fireRealX, fireRealY, glowR);
+          grad.addColorStop(0, `rgba(255, 224, 124, ${(baseAlpha * 1.15).toFixed(2)})`);
+          grad.addColorStop(0.45, `rgba(255, 138, 42, ${(baseAlpha * 0.65).toFixed(2)})`);
+          grad.addColorStop(1, 'rgba(255, 96, 24, 0)');
+          mainCtx.fillStyle = grad;
+          mainCtx.fillRect(fireRealX - glowR, fireRealY - glowR, glowR * 2, glowR * 2);
+        }
+
+        // Soft contact shadows under camping chair, firepit & sitting Shiba Inu
+        mainCtx.fillStyle = 'rgba(10, 12, 24, 0.36)';
+        mainCtx.fillRect(bearRealX - 56, feetRealY - 5, 118, 9);
+        mainCtx.fillRect(fireRealX - 34, feetRealY - 4, 68, 8);
+        mainCtx.fillRect(shibaRealX - 32, feetRealY - 4, 64, 8);
+
+        // Draw Seated Bear in Camping Chair + Skewer + Marshmallow + Campfire (160×128 -> 320×256)
+        mainCtx.save();
+        mainCtx.translate(bearRealX, feetRealY - 242);
+        if (activeDir === -1) mainCtx.scale(-1, 1);
+        mainCtx.drawImage(bearCampCanvas, 0, 0, 160, 128, -108, 0, 320, 256);
+        mainCtx.restore();
+
+        // Draw Sitting Shiba Inu across the campfire facing the Bear & roasted marshmallow!
+        mainCtx.save();
+        mainCtx.translate(shibaRealX, feetRealY - 242);
+        if (activeDir === 1) mainCtx.scale(-1, 1); // face back toward the Bear & campfire!
+        mainCtx.drawImage(shibaSpriteCanvas, 0, 0, 128, 128, -128, 0, 256, 256);
+        mainCtx.restore();
+      } else {
+        renderBearSprite(t, pal, isRaining, toastEv);
+        renderShibaSprite(t, pal, Boolean(toastEv));
+
+        // Soft contact shadows under feet on bridge sidewalk
+        mainCtx.fillStyle = 'rgba(10, 12, 24, 0.34)';
+        mainCtx.fillRect(bearRealX - 42, feetRealY - 5, 84, 9);
+        mainCtx.fillRect(shibaRealX - 36, feetRealY - 4, 72, 8);
+
+        // Draw Main Bear Character (256×256px crisp integer 2× of 128×128 offscreen buffer)
+        mainCtx.save();
+        mainCtx.translate(bearRealX, feetRealY - 242);
+        if (activeDir === -1) mainCtx.scale(-1, 1);
+        mainCtx.drawImage(bearSpriteCanvas, 0, 0, 128, 128, -128, 0, 256, 256);
+        mainCtx.restore();
+
+        // Draw Shiba Inu (sits happily watching Bear & Cyborg clink beer mugs during toast!)
+        mainCtx.save();
+        mainCtx.translate(shibaRealX, feetRealY - 242);
+        if (activeDir === -1) mainCtx.scale(-1, 1);
+        mainCtx.drawImage(shibaSpriteCanvas, 0, 0, 128, 128, -128, 0, 256, 256);
+        mainCtx.restore();
+      }
+
+      // 4. Beer Clink Impact Starburst, Flying Foam Drops & "カンパイ!!" Banner!
+      if (cyborgState.toast) {
+        drawBeerToastFxOnMain(mainCtx, feetRealY);
+      }
 
       // --- PASS 4 (640×360 -> 1920×1080): Weather Particles (Rain / Snow over whole scene) ---
       if (isRaining || isSnow) {
@@ -5426,7 +7777,7 @@
 
     mainCanvas.addEventListener('mousemove', (e) => {
       const { vy } = canvasClientToVirtual(e.clientX, e.clientY);
-      mainCanvas.classList.toggle('sky-clickable', vy >= 0 && vy < 192);
+      mainCanvas.classList.toggle('sky-clickable', (vy >= 0 && vy < 192) || (vy >= 219 && vy <= 263));
     });
 
     mainCanvas.addEventListener('click', (e) => {
@@ -5434,9 +7785,13 @@
       if (vy >= 0 && vy < 192) {
         rareEvent.skySparkle = { x: Math.round(vx), y: Math.round(vy), age: 0 };
         spawnRareEvent(null, vx, vy);
+      } else if (vy >= 242 && vy <= 306 && Math.abs(vx - walker.x) < 26 && !campState.active && !cyborgState.toast) {
+        startBearCamp(true);
       } else if (vy >= 219 && vy <= 263) {
         daibutsuEvent.riverClickRipple = { x: Math.round(vx), y: Math.round(vy), age: 0 };
         spawnDaibutsu(vx);
+      } else if (vy >= 266 && vy <= 316 && !cyborgState.active) {
+        spawnCyborg(true);
       }
     });
 
@@ -5446,12 +7801,37 @@
     (function init() {
       // Default to local hour or nostalgic sunset 17:00
       const nowH = new Date().getHours();
-      state.hour = Number.isFinite(nowH) ? nowH : 17;
+      const params = new URLSearchParams(window.location.search);
+      const qHour = params.get('hour');
+      state.hour = (qHour !== null && Number.isFinite(Number(qHour)))
+        ? clamp(Math.round(Number(qHour)), 0, 23)
+        : (Number.isFinite(nowH) ? nowH : 17);
       state.smoothHour = state.hour;
       updateTimeUI();
       renderFavoriteTabs();
       selectCity(state.activeCityId);
       updateMobileCamera(1.0);
+
+      // Optional URL hooks for direct event previewing
+      const qSky = params.get('sky');
+      if (qSky && ['ufo', 'godzilla', 'ghidorah', 'meteor', 'supergirl', 'airplane'].includes(qSky)) {
+        spawnRareEvent(qSky, 320, 56);
+      }
+      const qRiver = params.get('river');
+      if (qRiver && ['daibutsu', 'goddess', 'whale', 'carrier'].includes(qRiver)) {
+        spawnDaibutsu(320, qRiver);
+        if (qRiver === 'carrier' && daibutsuEvent.active) {
+          daibutsuEvent.active.x = daibutsuEvent.active.dir === 1 ? 185 : 455;
+        }
+      }
+      if (params.get('toast') === '1') {
+        walker.x = 340;
+        spawnCyborg(true);
+        if (cyborgState.active) {
+          cyborgState.active.x = walker.x - cyborgState.active.dir * 84;
+        }
+      }
+
       requestAnimationFrame(tick);
     })();
   </script>
