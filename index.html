@@ -363,7 +363,7 @@
             </p>
         </div>
 
-        <div class="marquee-wrapper relative z-10 w-full fade-edges space-y-4 sm:space-y-6 select-none mt-4 sm:mt-6">
+        <div class="marquee-wrapper relative z-10 w-full fade-edges space-y-4 sm:space-y-6 select-none mt-4 sm:mt-6 py-3">
             <div class="flex w-max animate-marquee-left gap-4 sm:gap-6" id="marquee-row-1"></div>
             <div class="flex w-max animate-marquee-right gap-4 sm:gap-6" id="marquee-row-2"></div>
         </div>
@@ -1152,12 +1152,18 @@
                 if (item.comingSoon) {
                     return `
                         <div class="relative w-32 h-32 sm:w-44 sm:h-44 rounded-2xl bg-charcoal/90 border border-white/[0.08] p-3 flex flex-col items-center justify-center overflow-hidden flex-shrink-0 select-none">
-                            <div class="w-9 h-9 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center mb-2 text-zinc-500">
+                            <svg class="absolute inset-0 w-full h-full p-5 text-white opacity-[0.09] pointer-events-none" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                                <path d="M36 90 H14 L36 12 L52 54 L68 28 L76 48"/>
+                                <path d="M30 48 L36 64"/>
+                                <path d="M52 54 L64 90 H48"/>
+                                <path d="M64 90 H86 L78 68"/>
+                            </svg>
+                            <div class="relative z-[1] w-9 h-9 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center mb-2 text-zinc-500">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
                                 </svg>
                             </div>
-                            <span class="font-mono text-[10px] sm:text-xs font-bold tracking-widest uppercase text-zinc-400">COMING SOON</span>
+                            <span class="relative z-[1] font-mono text-[10px] sm:text-xs font-bold tracking-widest uppercase text-zinc-400">COMING SOON</span>
                         </div>
                     `;
                 }
@@ -1196,6 +1202,12 @@
                     return `
                         <article class="sofubi-card relative rounded-3xl bg-charcoal/80 border border-white/[0.06] overflow-hidden flex flex-col select-none">
                             <div class="relative aspect-square bg-[#080707] p-6 flex flex-col items-center justify-center overflow-hidden">
+                                <svg class="absolute inset-0 w-full h-full p-10 text-white opacity-[0.08] pointer-events-none" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                                    <path d="M36 90 H14 L36 12 L52 54 L68 28 L76 48"/>
+                                    <path d="M30 48 L36 64"/>
+                                    <path d="M52 54 L64 90 H48"/>
+                                    <path d="M64 90 H86 L78 68"/>
+                                </svg>
                                 <div class="absolute top-4 left-4 right-4 z-[2] flex items-center justify-between">
                                     <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-md border border-white/10 text-zinc-400">
                                         #${item.displayNo}
@@ -1204,13 +1216,13 @@
                                         COMING SOON
                                     </span>
                                 </div>
-                                <div class="w-16 h-16 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-center mb-3 text-zinc-500">
+                                <div class="relative z-[1] w-16 h-16 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-center mb-3 text-zinc-500">
                                     <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
                                     </svg>
                                 </div>
-                                <p class="font-mono text-xs sm:text-sm font-bold tracking-[0.22em] uppercase text-zinc-300">COMING SOON</p>
-                                <p class="font-mono text-[10px] text-zinc-500 mt-1">UNRELEASED EDITION</p>
+                                <p class="relative z-[1] font-mono text-xs sm:text-sm font-bold tracking-[0.22em] uppercase text-zinc-300">COMING SOON</p>
+                                <p class="relative z-[1] font-mono text-[10px] text-zinc-500 mt-1">UNRELEASED EDITION</p>
                             </div>
                             <div class="p-5 flex-1 flex flex-col justify-between bg-surface/40">
                                 <div>
@@ -1255,7 +1267,16 @@
                             </div>
                             <div class="mt-4 pt-3 border-t border-white/[0.06] flex items-center justify-between font-mono text-[11px] text-zinc-400">
                                 <span>EDITION: ${item.edition}</span>
-                                <span class="text-accent font-semibold group-hover:translate-x-1 transition-transform">VIEW →</span>
+                                <div class="flex items-center gap-3">
+                                    <button type="button" onclick="toggleLike(event, ${item.id})" data-like-btn="${item.id}" aria-label="Like ${item.char} #${item.displayNo}"
+                                            class="like-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border transition-all ${hasUserLiked(item.id) ? 'bg-accent/20 border-accent text-accent cursor-default' : 'bg-white/[0.04] border-white/10 text-zinc-400 hover:border-accent/60 hover:text-accent'}">
+                                        <svg class="w-3.5 h-3.5 transition-transform" viewBox="0 0 24 24" fill="${hasUserLiked(item.id) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                                        </svg>
+                                        <span data-like-count="${item.id}" class="font-bold tabular-nums">${getLikeCount(item.id)}</span>
+                                    </button>
+                                    <span class="text-accent font-semibold group-hover:translate-x-1 transition-transform">VIEW →</span>
+                                </div>
                             </div>
                         </div>
                     </article>
@@ -1263,15 +1284,79 @@
             }).join('');
         }
 
-        const releasedSofviArchive = visibleSofviArchive.filter(i => !i.comingSoon);
+        // ==========================================
+        // いいね機能（1人1回・スプレッドシート永続保存）
+        // ==========================================
+        const likedItemIds = new Set(); // この端末/セッションでいいね済みのID
+        let likeCountsMap = {};         // { [itemId]: count }
 
-        function openModal(id) {
-            const index = releasedSofviArchive.findIndex(i => i.id === id);
-            if (index === -1) return;
-            currentModalIndex = index;
-            updateModalContent();
-            document.getElementById('detail-modal').classList.remove('hidden');
-            document.body.style.overflow = 'hidden';
+        // ブラウザの永続ストレージにいいね済みIDを保存せず、サーバー（GAS）＋メモリ＆Cookieで管理
+        function getLikedCookie() {
+            const match = document.cookie.match(/(?:^|;\s*)ec_liked_ids=([^;]*)/);
+            if (!match) return [];
+            try { return JSON.parse(decodeURIComponent(match[1])) || []; } catch (e) { return []; }
+        }
+        function setLikedCookie(ids) {
+            const expires = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000 * 5).toUTCString(); // 5年間保持
+            document.cookie = `ec_liked_ids=${encodeURIComponent(JSON.stringify(ids))}; expires=${expires}; path=/; SameSite=Lax`;
+        }
+        // 初期ロード時にCookieからいいね済み状態を復元
+        getLikedCookie().forEach(id => likedItemIds.add(Number(id)));
+
+        function hasUserLiked(id) {
+            return likedItemIds.has(Number(id));
+        }
+
+        function getLikeCount(id) {
+            return likeCountsMap[String(id)] || 0;
+        }
+
+        // GASから最新のいいね数を取得して全ボタンに反映
+        async function fetchLikeCounts() {
+            try {
+                const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=getLikes`);
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data && data.likes) {
+                    likeCountsMap = data.likes;
+                    updateAllLikeButtonsUI();
+                }
+            } catch (e) {
+                // ネットワークエラー時は静かにスキップ
+            }
+        }
+
+        function updateAllLikeButtonsUI() {
+            document.querySelectorAll('[data-like-btn]').forEach(btn => {
+                const id = Number(btn.getAttribute('data-like-btn'));
+                const liked = hasUserLiked(id);
+                const countEl = btn.querySelector(`[data-like-count="${id}"]`);
+                const svg = btn.querySelector('svg');
+
+                if (countEl) countEl.textContent = getLikeCount(id);
+                if (svg) svg.setAttribute('fill', liked ? 'currentColor' : 'none');
+
+                if (liked) {
+                    btn.className = 'like-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border transition-all bg-accent/20 border-accent text-accent cursor-default';
+                } else {
+                    btn.className = 'like-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border transition-all bg-white/[0.04] border-white/10 text-zinc-400 hover:border-accent/60 hover:text-accent';
+                }
+            });
+        }
+
+        function toggleLike(event, id) {
+            event.stopPropagation(); // カードクリック（詳細モーダル起動）を防ぐ
+            id = Number(id);
+            if (hasUserLiked(id)) return; // 1人1回制限
+
+            // 楽観的UI更新（押した瞬間に反応）
+            likedItemIds.add(id);
+            setLikedCookie(Array.from(likedItemIds));
+            likeCountsMap[String(id)] = (likeCountsMap[String(id)] || 0) + 1;
+            updateAllLikeButtonsUI();
+
+            // サーバー（GAS）へ永続保存
+            fetch(`${GOOGLE_SCRIPT_URL}?action=addLike&itemId=${encodeURIComponent(id)}`, { mode: 'no-cors' }).catch(() => {});
         }
 
         function updateModalContent() {
@@ -1574,7 +1659,7 @@
             initMarquee();
             renderCatalog('all');
             initChillBGM();
-
+            fetchLikeCounts();
             document.querySelectorAll('.filter-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     document.querySelectorAll('.filter-btn').forEach(b => {
