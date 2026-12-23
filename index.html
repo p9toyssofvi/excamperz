@@ -1557,6 +1557,18 @@
                         ["A2", "C#3", "E3", "G3"]
                     ],
                     melody: ["F#4", "A4", "B4", "A4", "F#4", "E4", "D4", "E4"]
+                },
+                {
+                    title: "ENDLESS JOURNEY",
+                    url: "https://raw.githubusercontent.com/p9toyssofvi/excamperz/main/bgm/endless_journey.mp4?v=2",
+                    bpm: 80,
+                    chords: [
+                        ["C3", "E3", "G3", "B3"],
+                        ["A2", "C3", "E3", "G3"],
+                        ["F2", "A2", "C3", "E3"],
+                        ["G2", "B2", "D3", "F3"]
+                    ],
+                    melody: ["E4", "G4", "B4", "A4", "G4", "E4", "C4", "D4"]
                 }
             ];
 
@@ -1573,7 +1585,9 @@
             const stopCurrentAudio = () => {
                 if (audioEl) {
                     audioEl.pause();
-                    audioEl.src = '';
+                    audioEl.removeAttribute('src');
+                    audioEl.load();
+                    audioEl.remove();
                     audioEl = null;
                 }
                 if (loop) {
@@ -1594,17 +1608,32 @@
                     try {
                         audioEl = document.createElement('video');
                         audioEl.src = currentTrack.url;
+                        audioEl.preload = 'auto';
                         audioEl.playsInline = true;
+                        audioEl.setAttribute('playsinline', '');
                         audioEl.volume = 0.6;
+                        audioEl.className = 'hidden';
                         audioEl.addEventListener('ended', () => {
                             playTrack((trackIndex + 1) % tracks.length);
                         });
+                        // DOMに追加してから読み込み・再生することで一部ブラウザのブロックを回避
+                        document.body.appendChild(audioEl);
+                        audioEl.load();
                         await audioEl.play();
                         isPlaying = true;
                         updateUI();
                         return;
                     } catch (e) {
-                        if (audioEl) { audioEl.pause(); audioEl = null; }
+                        console.warn('BGM playback failed:', currentTrack.title, e);
+                        if (audioEl) {
+                            audioEl.pause();
+                            audioEl.remove();
+                            audioEl = null;
+                        }
+                        isPlaying = false;
+                        statusText.textContent = 'LOAD ERR';
+                        eqBars.forEach(b => b.classList.remove('eq-bar-playing'));
+                        return;
                     }
                 }
 
