@@ -1099,6 +1099,25 @@
             }
         }
 
+        // whether ビューを閉じてメインサイト（トップ）に戻る
+        function closeWhetherView(event) {
+            const mainContent = document.getElementById('main-site-content');
+            const whetherView = document.getElementById('whether-view');
+            if (!mainContent || !whetherView) return;
+
+            const isWhetherOpen = !whetherView.classList.contains('hidden');
+            if (!isWhetherOpen) return;
+
+            // ロゴ等のリンク（href="#"）がクリックされた場合
+            if (event) {
+                event.preventDefault();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            whetherView.classList.add('hidden');
+            mainContent.classList.remove('hidden');
+        }
+
         // ヒーロー背景スライドショー初期化
         function initHeroSlideshow() {
             const slideA = document.getElementById('hero-slide-a');
