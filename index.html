@@ -299,7 +299,7 @@
 
                 <a href="#news-section" onclick="closeWhetherView()" class="hidden sm:inline-block font-mono text-xs uppercase tracking-widest text-zinc-400 hover:text-white transition-colors">News</a>
                 <a href="#top-showcase" onclick="closeWhetherView()" class="hidden sm:inline-block font-mono text-xs uppercase tracking-widest text-zinc-400 hover:text-white transition-colors">Showcase</a>
-                <a href="#archive-grid" onclick="closeWhetherView()" class="font-mono text-xs uppercase tracking-widest text-zinc-400 hover:text-white transition-colors">Archive <span class="text-accent ml-1">[04]</span></a>
+                <a href="#archive-grid" onclick="closeWhetherView()" class="font-mono text-xs uppercase tracking-widest text-zinc-400 hover:text-white transition-colors">Archive <span id="header-archive-count" class="text-accent ml-1">[01]</span></a>
             </nav>
         </div>
     </header>
@@ -506,13 +506,13 @@
         <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 sm:mb-10 pb-5 border-b border-white/[0.08]">
             <div>
                 <p class="font-mono text-xs uppercase tracking-[0.2em] text-accent mb-2">Complete Catalog</p>
-                <h2 class="font-display font-bold text-2xl sm:text-4xl text-white tracking-tight">
+                <h2 class="font-sans font-extrabold text-2xl sm:text-4xl text-white tracking-tight">
                     ARCHIVE <span id="archive-count-label" class="text-zinc-500 font-mono text-lg sm:text-2xl font-normal ml-2">(4)</span>
                 </h2>
             </div>
 
             <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Archive Filter">
-                <button data-filter="all" class="filter-btn active px-4 py-2 rounded-full font-mono text-xs tracking-wider uppercase transition-all bg-white text-black font-semibold whitespace-nowrap">
+                <button data-filter="all" class="filter-btn active px-4 py-2 rounded-full font-mono text-xs tracking-wider uppercase transition-all bg-white text-black hover:text-black font-semibold whitespace-nowrap">
                     All (4)
                 </button>
                 <button data-filter="char:CHILLY" class="filter-btn px-4 py-2 rounded-full font-mono text-xs tracking-wider uppercase transition-all bg-surface text-zinc-400 hover:text-white border border-white/[0.08] whitespace-nowrap">
@@ -535,7 +535,7 @@
     <footer class="border-t border-white/[0.06] bg-charcoal/50 py-12 sm:py-16">
         <div class="max-w-[1440px] mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-6">
             <div class="text-center sm:text-left">
-                <div class="font-display font-bold text-lg text-white tracking-wider">
+                <div class="font-sans font-extrabold text-lg text-white tracking-tight">
                     Extreme Camperz
                 </div>
                 <p class="font-mono text-xs text-zinc-500 mt-1 tracking-widest uppercase">
@@ -1028,7 +1028,7 @@
 
         // 全27エディション アーカイブデータ
         const sofviArchive = [
-            { id: 1, displayNo: "01", char: "CHILLY", color: "OG Orange Glory", category: "Collectable", edition: "TBA", colors: ["#1B263B", "#C84B28", "#D9A05B", "#F4F4F5"], img: "https://raw.githubusercontent.com/p9toyssofvi/excamperz/main/images/chilly/chilly_1.png", desc: "記念すべきファーストリリースモデル。ディープネイビーのダッフルコートにオレンジのパンツが映えるオリジナルカラー。" },
+            { id: 1, displayNo: "01", char: "CHILLY", color: "OG Orange Glory", category: "Collectable", edition: "TBA", colors: ["#1B263B", "#C84B28", "#D9A05B", "#F4F4F5"], img: "https://raw.githubusercontent.com/p9toyssofvi/excamperz/main/images/chilly/chilly_1.png", desc: "記念すべきファーストリリースモデル。ネイビーのダッフルコートにオレンジのボディが映えるオリジナルカラー。" },
             { id: 2, displayNo: "02", char: "CHILLY", color: "COMING SOON", category: "Collectable", edition: "TBA", comingSoon: true, colors: [], img: "", desc: "UNRELEASED EDITION" },
             { id: 3, displayNo: "03", char: "CHILLY", color: "COMING SOON", category: "Limited", edition: "TBA", comingSoon: true, colors: [], img: "", desc: "UNRELEASED EDITION" },
             { id: 4, displayNo: "04", char: "CHILLY", color: "COMING SOON", category: "Limited", edition: "TBA", comingSoon: true, colors: [], img: "", desc: "UNRELEASED EDITION" },
@@ -1700,6 +1700,10 @@
 
         // DOM初期化
         window.addEventListener('DOMContentLoaded', () => {
+            const headerCountEl = document.getElementById('header-archive-count');
+            if (headerCountEl) {
+                headerCountEl.textContent = `[${String(releasedSofviArchive.length).padStart(2, '0')}]`;
+            }
             initHeroSlideshow();
             initMarquee();
             renderCatalog('all');
@@ -1708,11 +1712,11 @@
             document.querySelectorAll('.filter-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     document.querySelectorAll('.filter-btn').forEach(b => {
-                        b.classList.remove('active', 'bg-white', 'text-black', 'font-semibold');
-                        b.classList.add('bg-surface', 'text-zinc-400');
+                        b.classList.remove('active', 'bg-white', 'text-black', 'hover:text-black', 'font-semibold');
+                        b.classList.add('bg-surface', 'text-zinc-400', 'hover:text-white');
                     });
-                    btn.classList.add('active', 'bg-white', 'text-black', 'font-semibold');
-                    btn.classList.remove('bg-surface', 'text-zinc-400');
+                    btn.classList.add('active', 'bg-white', 'text-black', 'hover:text-black', 'font-semibold');
+                    btn.classList.remove('bg-surface', 'text-zinc-400', 'hover:text-white');
                     renderCatalog(btn.dataset.filter);
                 });
             });
