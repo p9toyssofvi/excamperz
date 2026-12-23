@@ -209,6 +209,12 @@
             z-index: 20;
             animation: borderBeamSpin 6.5s linear infinite;
         }
+
+        /* インダストリアルなアウトライン透かしマーキー */
+        .outline-marquee-text {
+            color: transparent;
+            -webkit-text-stroke: 1px rgba(255, 255, 255, 0.08);
+        }
     </style>
 </head>
 <body class="bg-obsidian text-zinc-100 antialiased selection:bg-accent selection:text-white bg-noise">
@@ -431,6 +437,18 @@
         </div>
     </section>
 
+    <!-- アウトライン透かしマーキー帯（ヒーローとNEWSの間） -->
+    <div class="marquee-wrapper relative w-full overflow-hidden border-b border-white/[0.05] bg-charcoal/25 py-3 sm:py-4 select-none pointer-events-none" aria-hidden="true">
+        <div class="flex w-max animate-marquee-left gap-10 sm:gap-16">
+            <span class="outline-marquee-text font-display font-extrabold text-4xl sm:text-6xl tracking-[0.18em] uppercase whitespace-nowrap">EXTREME CAMPERZ</span>
+            <span class="outline-marquee-text font-display font-extrabold text-4xl sm:text-6xl tracking-[0.18em] uppercase whitespace-nowrap">SOFVI ARCHIVE</span>
+            <span class="outline-marquee-text font-display font-extrabold text-4xl sm:text-6xl tracking-[0.18em] uppercase whitespace-nowrap">CHILLY &amp; SLYLLLY</span>
+            <span class="outline-marquee-text font-display font-extrabold text-4xl sm:text-6xl tracking-[0.18em] uppercase whitespace-nowrap">EXTREME CAMPERZ</span>
+            <span class="outline-marquee-text font-display font-extrabold text-4xl sm:text-6xl tracking-[0.18em] uppercase whitespace-nowrap">SOFVI ARCHIVE</span>
+            <span class="outline-marquee-text font-display font-extrabold text-4xl sm:text-6xl tracking-[0.18em] uppercase whitespace-nowrap">CHILLY &amp; SLYLLLY</span>
+        </div>
+    </div>
+
     <!-- お知らせ & 新作ドロップ / 抽選エントリー誘導セクション -->
     <section id="news-section" class="max-w-[1440px] mx-auto px-4 sm:px-8 pt-10 sm:pt-14 pb-4">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
@@ -444,7 +462,7 @@
                 </h2>
             </div>
             <p class="font-mono text-xs text-zinc-400">
-                エクストリームなお知らせ
+                35.6895° N / 139.6917° E — エクストリームなお知らせ
             </p>
         </div>
 
@@ -552,16 +570,16 @@
             <div>
                 <p class="font-mono text-xs uppercase tracking-[0.2em] text-accent mb-2">SEC. 02 // Complete Catalog</p>
                 <h2 class="font-sans font-extrabold text-2xl sm:text-4xl text-white tracking-tight">
-                    ARCHIVE <span id="archive-count-label" class="text-zinc-500 font-mono text-lg sm:text-2xl font-normal ml-2">(4)</span>
+                    ARCHIVE <span id="archive-count-label" class="text-zinc-500 font-mono text-lg sm:text-2xl font-normal ml-2">(1)</span>
                 </h2>
             </div>
 
             <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Archive Filter">
                 <button data-filter="all" class="filter-btn active px-4 py-2 rounded-full font-mono text-xs tracking-wider uppercase transition-all bg-white text-black hover:text-black font-semibold whitespace-nowrap">
-                    All (4)
+                    All (1)
                 </button>
                 <button data-filter="char:CHILLY" class="filter-btn px-4 py-2 rounded-full font-mono text-xs tracking-wider uppercase transition-all bg-surface text-zinc-400 hover:text-white border border-white/[0.08] whitespace-nowrap">
-                    CHILLY (4)
+                    CHILLY (1)
                 </button>
                 <span class="text-white/15 mx-1">|</span>
                 <button data-filter="Collectable" class="filter-btn px-4 py-2 rounded-full font-mono text-xs tracking-wider uppercase transition-all bg-surface text-zinc-400 hover:text-white border border-white/[0.08] whitespace-nowrap">
@@ -571,6 +589,7 @@
                     Limited
                 </button>
             </div>
+            <p class="font-mono text-[11px] text-zinc-500 lg:text-right">35.6895° N / 139.6917° E</p>
         </div>
 
         <div id="catalog-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-7"></div>
@@ -1067,7 +1086,8 @@
                 return item.category === filter;
             });
 
-            if (countLabel) countLabel.textContent = `(${filtered.length})`;
+            const releasedCount = filtered.filter(item => !item.comingSoon).length;
+            if (countLabel) countLabel.textContent = `(${releasedCount})`;
 
             container.innerHTML = filtered.map(item => {
                 if (item.comingSoon) {
