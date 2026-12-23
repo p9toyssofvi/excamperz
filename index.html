@@ -68,6 +68,12 @@
             background-size: 24px 24px;
         }
 
+        /* 巨大な透かしアウトラインテキスト */
+        .text-outline {
+            color: transparent;
+            -webkit-text-stroke: 1px rgba(255, 255, 255, 0.06);
+        }
+
         /* トップビュー・マーキーのホバー時一時停止 */
         .marquee-wrapper:hover .animate-marquee-left,
         .marquee-wrapper:hover .animate-marquee-right {
@@ -116,6 +122,18 @@
         }
         .sofubi-card-unlocked:hover::before {
             opacity: 1;
+        }
+
+        /* ソフビ背後のバックライト演出（ホバー時にオレンジ光がふわっと浮かぶ） */
+        .sofubi-spotlight {
+            background: radial-gradient(circle at 50% 55%, rgba(255, 77, 0, 0.28) 0%, rgba(255, 77, 0, 0.08) 40%, transparent 70%);
+            opacity: 0;
+            transform: scale(0.85);
+            transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .group:hover .sofubi-spotlight {
+            opacity: 1;
+            transform: scale(1.1);
         }
 
         /* レトロTV風 走査線（CRTスキャンライン）エフェクト */
@@ -209,28 +227,33 @@
             z-index: 20;
             animation: borderBeamSpin 6.5s linear infinite;
         }
+
+        /* パララックス用スムーズトランジション */
+        #hero-slideshow-wrapper {
+            will-change: transform, opacity;
+        }
     </style>
 </head>
 <body class="bg-obsidian text-zinc-100 antialiased selection:bg-accent selection:text-white bg-noise">
 
-    <!-- ナビゲーションヘッダー -->
+    <!-- ナビゲーションヘッダー（ミニマル整理） -->
     <header class="fixed top-0 left-0 right-0 z-40 bg-obsidian/80 backdrop-blur-md border-b border-white/[0.06]">
-        <div class="max-w-[1440px] mx-auto px-4 sm:px-8 h-16 sm:h-20 flex items-center justify-between">
-            <div class="flex items-center gap-3 sm:gap-5">
-                <a href="#" onclick="closeWhetherView(event)" class="flex items-center group">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-8 h-16 sm:h-18 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 sm:gap-4 min-w-0">
+                <a href="#" onclick="closeWhetherView(event)" class="flex items-center group flex-shrink-0">
                     <img src="https://raw.githubusercontent.com/p9toyssofvi/excamperz/main/images/logo/p9toys_logo.png" 
                          alt="Extreme Camperz" 
-                         class="h-7 sm:h-9 w-auto object-contain transition-transform duration-300 group-hover:scale-105">
+                         class="h-6 sm:h-8 w-auto object-contain transition-transform duration-300 group-hover:scale-105">
                 </a>
 
-                <span class="h-4 w-[1px] bg-white/15"></span>
+                <span class="h-3.5 w-[1px] bg-white/15 flex-shrink-0"></span>
 
-                <!-- 公式SNS & ショップ & weather アイコン（すべてアイコンのみ・accentカラー統一） -->
-                <div class="flex items-center gap-2 sm:gap-2.5">
+                <!-- 公式SNS & ショップ & weather アイコン（コンパクトに統一） -->
+                <div class="flex items-center gap-1.5 sm:gap-2">
                     <!-- Extreme Camperz トップへ戻るロゴアイコン (ECモノグラム) -->
                     <a href="#" onclick="closeWhetherView(event)" aria-label="Extreme Camperz Top" title="Top"
-                       class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/[0.04] hover:bg-white/[0.12] border border-white/[0.08] hover:border-accent/60 flex items-center justify-center text-accent hover:text-orange-300 transition-all">
-                        <svg class="w-4 h-4 sm:w-[18px] sm:h-[18px]" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                       class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/[0.04] hover:bg-white/[0.12] border border-white/[0.08] hover:border-accent/60 flex items-center justify-center text-accent hover:text-orange-300 transition-all">
+                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M36 90 H14 L36 12 L52 54 L68 28 L76 48"/>
                             <path d="M30 48 L36 64"/>
                             <path d="M52 54 L64 90 H48"/>
@@ -239,39 +262,37 @@
                     </a>
                     <!-- X (@p9toys) -->
                     <a href="https://x.com/p9toys" target="_blank" rel="noopener noreferrer" aria-label="X (@p9toys)" title="X (@p9toys)"
-                       class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/[0.04] hover:bg-white/[0.12] border border-white/[0.08] hover:border-accent/60 flex items-center justify-center text-accent hover:text-orange-300 transition-all">
-                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                       class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/[0.04] hover:bg-white/[0.12] border border-white/[0.08] hover:border-accent/60 flex items-center justify-center text-accent hover:text-orange-300 transition-all">
+                        <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path>
                         </svg>
                     </a>
                     <!-- Instagram (@p9toys) -->
                     <a href="https://www.instagram.com/p9toys/" target="_blank" rel="noopener noreferrer" aria-label="Instagram (@p9toys)" title="Instagram (@p9toys)"
-                       class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/[0.04] hover:bg-white/[0.12] border border-white/[0.08] hover:border-accent/60 flex items-center justify-center text-accent hover:text-orange-300 transition-all">
-                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                       class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/[0.04] hover:bg-white/[0.12] border border-white/[0.08] hover:border-accent/60 flex items-center justify-center text-accent hover:text-orange-300 transition-all">
+                        <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path fill-rule="evenodd" clip-rule="evenodd" d="M12.315 2c2.43 0 2.784.013 3.808.06 1.064.049 1.791.218 2.427.465a4.902 4.902 0 011.772 1.153 4.902 4.902 0 011.153 1.772c.247.636.416 1.363.465 2.427.048 1.067.06 1.407.06 4.123v.08c0 2.643-.012 2.987-.06 4.043-.049 1.064-.218 1.791-.465 2.427a4.902 4.902 0 01-1.153 1.772 4.902 4.902 0 01-1.772 1.153c-.636.247-1.363.416-2.427.465-1.067.048-1.407.06-4.123.06h-.08c-2.643 0-2.987-.012-4.043-.06-1.064-.049-1.791-.218-2.427-.465a4.902 4.902 0 01-1.772-1.153 4.902 4.902 0 01-1.153-1.772c-.247-.636-.416-1.363-.465-2.427-.047-1.024-.06-1.379-.06-3.808v-.63c0-2.43.013-2.784.06-3.808.049-1.064.218-1.791.465-2.427a4.902 4.902 0 011.153-1.772A4.902 4.902 0 015.45 2.525c.636-.247 1.363-.416 2.427-.465C8.901 2.013 9.256 2 11.685 2h.63zm-.081 1.802h-.468c-2.456 0-2.784.011-3.807.058-.975.045-1.504.207-1.857.344-.467.182-.8.398-1.15.748-.35.35-.566.683-.748 1.15-.137.353-.3.882-.344 1.857-.047 1.023-.058 1.351-.058 3.807v.468c0 2.456.011 2.784.058 3.807.045.975.207 1.504.344 1.857.182.466.399.8.748 1.15.35.35.683.566 1.15.748.353.137.882.3 1.857.344 1.054.048 1.37.058 4.041.058h.08c2.597 0 2.917-.01 3.96-.058.976-.045 1.505-.207 1.858-.344.466-.182.8-.398 1.15-.748.35-.35.566-.683.748-1.15.137-.353.3-.882.344-1.857.048-1.055.058-1.37.058-4.041v-.08c0-2.597-.01-2.917-.058-3.96-.045-.976-.207-1.505-.344-1.858a3.097 3.097 0 00-.748-1.15 3.098 3.098 0 00-1.15-.748c-.353-.137-.882-.3-1.857-.344-1.023-.047-1.351-.058-3.807-.058zM12 6.865a5.135 5.135 0 110 10.27 5.135 5.135 0 010-10.27zm0 1.802a3.333 3.333 0 100 6.666 3.333 3.333 0 000-6.666zm5.338-3.205a1.2 1.2 0 110 2.4 1.2 1.2 0 010-2.4z"></path>
                         </svg>
                     </a>
-                    <!-- BASE Online Shop (アイコンのみ) -->
+                    <!-- BASE Online Shop -->
                     <a href="https://p9toys.theshop.jp/" target="_blank" rel="noopener noreferrer" aria-label="BASE Online Shop (p9toys)" title="BASE Online Shop"
-                       class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/[0.04] hover:bg-white/[0.12] border border-white/[0.08] hover:border-accent/60 flex items-center justify-center text-accent hover:text-orange-300 transition-all">
-                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                       class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/[0.04] hover:bg-white/[0.12] border border-white/[0.08] hover:border-accent/60 flex items-center justify-center text-accent hover:text-orange-300 transition-all">
+                        <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
                         </svg>
                     </a>
-                    <!-- yogebie (魚と鳥のフラットアイコン・別タブ) -->
+                    <!-- yogebie -->
                     <a href="https://yogebie.p9toys.com/" target="_blank" rel="noopener noreferrer" aria-label="yogebie" title="yogebie"
-                       class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/[0.04] hover:bg-white/[0.12] border border-white/[0.08] hover:border-accent/60 flex items-center justify-center text-accent hover:text-orange-300 transition-all">
-                        <svg class="w-4 h-4 sm:w-[18px] sm:h-[18px]" fill="currentColor" viewBox="0 0 28 24" aria-hidden="true">
-                            <!-- 鳥のフラットアイコン（左上） -->
+                       class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/[0.04] hover:bg-white/[0.12] border border-white/[0.08] hover:border-accent/60 flex items-center justify-center text-accent hover:text-orange-300 transition-all">
+                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="currentColor" viewBox="0 0 28 24" aria-hidden="true">
                             <path d="M5.5 8.2c2.2-2.6 5.2-3.4 7.7-2.7-.8 1.2-.8 2.4-.2 3.3 1.3-.3 2.5-.9 3.6-1.8-.4 2.1-1.7 3.8-3.7 4.7-2.1.9-4.7.6-6.9-.7-.9-.5-1.6-1.1-2.2-1.7l1.7-1.1z"/>
-                            <!-- 魚のフラットアイコン（右下） -->
                             <path d="M10.5 16.5c2.4-2.8 7-3.4 10.6-1.6l3.4-2.4v8l-3.4-2.4c-3.6 1.8-8.2 1.2-10.6-1.6zm4.2-.2a1 1 0 100 2 1 1 0 000-2z"/>
                         </svg>
                     </a>
-                    <!-- whether (太陽アイコン・ヘッダー維持切替) -->
+                    <!-- whether -->
                     <button type="button" onclick="openWhetherView()" id="whether-nav-btn" aria-label="whether" title="whether"
-                            class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/[0.04] hover:bg-white/[0.12] border border-white/[0.08] hover:border-accent/60 flex items-center justify-center text-accent hover:text-orange-300 transition-all">
-                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/[0.04] hover:bg-white/[0.12] border border-white/[0.08] hover:border-accent/60 flex items-center justify-center text-accent hover:text-orange-300 transition-all">
+                        <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <circle cx="12" cy="12" r="4" stroke-width="2"></circle>
                             <path stroke-linecap="round" stroke-width="2" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"></path>
                         </svg>
@@ -279,27 +300,26 @@
                 </div>
             </div>
 
-            <nav class="flex items-center gap-4 sm:gap-7">
+            <nav class="flex items-center gap-3 sm:gap-6 flex-shrink-0">
                 <!-- チルBGM・ローテーションプレーヤー（ミニマルコントロール） -->
-                <div class="flex items-center gap-1.5 bg-white/[0.04] border border-white/[0.1] rounded-full px-2.5 py-1.5">
-                    <button id="bgm-toggle-btn" class="flex items-center gap-2 text-zinc-300 hover:text-white transition-colors px-1.5" aria-label="Toggle Chill BGM">
-                        <span class="flex items-end gap-[2px] h-3 w-3.5" id="bgm-eq-bars">
+                <div class="flex items-center gap-1 bg-white/[0.04] border border-white/[0.1] rounded-full px-2 py-1">
+                    <button id="bgm-toggle-btn" class="flex items-center gap-1.5 text-zinc-300 hover:text-white transition-colors px-1.5" aria-label="Toggle Chill BGM">
+                        <span class="flex items-end gap-[2px] h-2.5 w-3" id="bgm-eq-bars">
                             <span class="w-[2px] h-1 bg-accent rounded-full transition-all" style="animation-delay: 0s"></span>
                             <span class="w-[2px] h-2.5 bg-accent rounded-full transition-all" style="animation-delay: 0.25s"></span>
                             <span class="w-[2px] h-1.5 bg-accent rounded-full transition-all" style="animation-delay: 0.5s"></span>
                             <span class="w-[2px] h-2 bg-accent rounded-full transition-all" style="animation-delay: 0.15s"></span>
                         </span>
-                        <span id="bgm-status-text" class="font-mono text-[10px] sm:text-[11px] tracking-wider uppercase font-semibold">BGM OFF</span>
+                        <span id="bgm-status-text" class="font-mono text-[9px] sm:text-[10px] tracking-wider uppercase font-semibold">BGM OFF</span>
                     </button>
-                    <span class="text-white/15 text-xs">|</span>
-                    <button id="bgm-next-btn" class="font-mono text-[10px] text-zinc-400 hover:text-accent transition-colors px-1.5 py-0.5 uppercase tracking-wider" title="Next Chill Track">
-                        NEXT ↻
+                    <span class="text-white/15 text-[10px]">|</span>
+                    <button id="bgm-next-btn" class="font-mono text-[9px] sm:text-[10px] text-zinc-400 hover:text-accent transition-colors px-1 py-0.5 uppercase tracking-wider" title="Next Chill Track">
+                        ↻
                     </button>
                 </div>
 
-                <a href="#news-section" onclick="closeWhetherView()" class="hidden sm:inline-block font-mono text-xs uppercase tracking-widest text-zinc-400 hover:text-white transition-colors">News</a>
-                <a href="#top-showcase" onclick="closeWhetherView()" class="hidden sm:inline-block font-mono text-xs uppercase tracking-widest text-zinc-400 hover:text-white transition-colors">Showcase</a>
-                <a href="#archive-grid" onclick="closeWhetherView()" class="font-mono text-xs uppercase tracking-widest text-zinc-400 hover:text-white transition-colors">Archive <span id="header-archive-count" class="text-accent ml-1">[01]</span></a>
+                <a href="#news-section" onclick="closeWhetherView()" class="hidden md:inline-block font-mono text-[11px] uppercase tracking-widest text-zinc-400 hover:text-white transition-colors">News</a>
+                <a href="#archive-grid" onclick="closeWhetherView()" class="font-mono text-[11px] uppercase tracking-widest text-zinc-300 hover:text-white transition-colors">Archive <span id="header-archive-count" class="text-accent ml-0.5">[01]</span></a>
             </nav>
         </div>
     </header>
@@ -307,9 +327,9 @@
     <!-- メインサイトコンテンツ（whether切替時に非表示） -->
     <div id="main-site-content">
 
-    <!-- ヒーロー & トップビュー（流れるアーカイブ） -->
-    <section id="top-showcase" class="relative pt-24 sm:pt-32 pb-8 sm:pb-10 overflow-hidden border-b border-white/[0.06]">
-        <!-- 背景レトロTV静止画スライドショー -->
+    <!-- ヒーロー & トップビュー（抜け感＋パララックス＋流れるアーカイブ） -->
+    <section id="top-showcase" class="relative pt-28 sm:pt-36 pb-10 sm:pb-12 overflow-hidden border-b border-white/[0.06]">
+        <!-- 背景レトロTV静止画スライドショー（スクロールで奥に引っ込むパララックス対象） -->
         <div id="hero-slideshow-wrapper" class="absolute inset-x-0 top-14 sm:top-16 flex justify-center px-3 sm:px-6 pointer-events-none select-none" oncontextmenu="return false;">
             <div class="relative w-full max-w-[920px] aspect-[4/3] rounded-[2rem] sm:rounded-[2.75rem] overflow-hidden bg-[#060606] border border-white/[0.08] shadow-[0_0_90px_rgba(0,0,0,0.95)]">
                 <div class="crt-flicker absolute inset-0">
@@ -335,8 +355,8 @@
 
         <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] sm:w-[800px] h-[300px] sm:h-[400px] bg-accent/10 blur-[140px] rounded-full pointer-events-none animate-pulse-slow z-[2]"></div>
 
-        <div class="max-w-[1440px] mx-auto px-4 sm:px-8 relative z-10 text-center mb-12 sm:mb-16">
-            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/50 backdrop-blur-md border border-white/[0.12] mb-8">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-8 relative z-10 text-center mb-14 sm:mb-20">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/[0.12] mb-10">
                 <span class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></span>
                 <span class="font-mono text-[10px] sm:text-xs tracking-[0.25em] uppercase text-zinc-300">Official Digital Exhibition</span>
             </div>
@@ -347,10 +367,10 @@
                     <img src="https://raw.githubusercontent.com/p9toyssofvi/excamperz/main/images/logo/exzx.png" 
                          alt="Extreme Camperz Logo" 
                          onerror="this.style.display='none'; document.getElementById('fallback-logo-svg').classList.remove('hidden');"
-                         class="w-48 sm:w-64 md:w-72 h-auto object-contain invert brightness-200 drop-shadow-[0_4px_30px_rgba(0,0,0,0.95)] select-none">
+                         class="w-44 sm:w-64 md:w-72 h-auto object-contain invert brightness-200 drop-shadow-[0_4px_30px_rgba(0,0,0,0.95)] select-none">
                     
                     <div id="fallback-logo-svg" class="hidden flex flex-col items-center">
-                        <svg class="w-44 sm:w-56 md:w-64 h-auto text-white drop-shadow-[0_4px_30px_rgba(0,0,0,0.95)]" viewBox="0 0 320 340" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <svg class="w-40 sm:w-56 md:w-64 h-auto text-white drop-shadow-[0_4px_30px_rgba(0,0,0,0.95)]" viewBox="0 0 320 340" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M115 18L32 260H126L114 226H82L101 168L114 198L142 186L117 128L131 86L185 226H152L164 260H292L264 188L206 212L192 176L238 156L215 96L164 138L115 18Z" fill="currentColor"/>
                             <text x="160" y="318" text-anchor="middle" fill="currentColor" font-family="'Outfit', sans-serif" font-weight="800" font-size="33" letter-spacing="1.5">Extreme Camperz</text>
                         </svg>
@@ -358,17 +378,17 @@
                 </div>
             </div>
 
-            <p class="font-catch font-normal text-2xl sm:text-4xl md:text-5xl tracking-[0.14em] uppercase text-transparent bg-clip-text bg-gradient-to-r from-zinc-200 via-white to-zinc-300 drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)] mt-8 sm:mt-10 mb-10 sm:mb-16">
+            <p class="font-catch font-normal text-2xl sm:text-4xl md:text-5xl tracking-[0.16em] uppercase text-transparent bg-clip-text bg-gradient-to-r from-zinc-200 via-white to-zinc-300 drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)] mt-10 sm:mt-12 mb-10 sm:mb-14">
                 “Every where is our camp site!!”
             </p>
         </div>
 
-        <div class="marquee-wrapper relative z-10 w-full fade-edges space-y-4 sm:space-y-6 select-none mt-4 sm:mt-6 py-3">
-            <div class="flex w-max animate-marquee-left gap-4 sm:gap-6" id="marquee-row-1"></div>
-            <div class="flex w-max animate-marquee-right gap-4 sm:gap-6" id="marquee-row-2"></div>
+        <div class="marquee-wrapper relative z-10 w-full fade-edges space-y-3 sm:space-y-5 select-none mt-4 sm:mt-6 py-3">
+            <div class="flex w-max animate-marquee-left gap-3 sm:gap-5" id="marquee-row-1"></div>
+            <div class="flex w-max animate-marquee-right gap-3 sm:gap-5" id="marquee-row-2"></div>
         </div>
 
-        <div class="max-w-[1440px] mx-auto px-4 sm:px-8 mt-6 sm:mt-8 relative z-10 flex flex-col sm:flex-row items-center justify-between gap-3 text-zinc-200 font-mono text-xs drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-8 mt-8 sm:mt-10 relative z-10 flex flex-col sm:flex-row items-center justify-between gap-3 text-zinc-200 font-mono text-xs drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">
             <div class="flex items-center gap-3 bg-black/50 backdrop-blur-sm px-3.5 py-1.5 rounded-full border border-white/[0.08]">
                 <span class="w-6 h-[1px] bg-accent"></span>
                 <span class="text-zinc-300">CHARACTER: <strong class="text-white font-semibold">CHILLY & SLYLLLY</strong></span>
@@ -380,22 +400,36 @@
                 </svg>
             </a>
             <div class="hidden sm:flex items-center gap-3 bg-black/50 backdrop-blur-sm px-3.5 py-1.5 rounded-full border border-white/[0.08]">
-                <span class="text-zinc-300">TOTAL ARCHIVES: <strong class="text-white font-semibold">04 EDITIONS</strong></span>
+                <span class="text-zinc-300">BASE: <strong class="text-white font-semibold">35.6895° N / 139.6917° E</strong></span>
                 <span class="w-6 h-[1px] bg-accent"></span>
             </div>
         </div>
     </section>
 
+    <!-- セクション間のインダストリアル透かしディバイダー -->
+    <div class="relative overflow-hidden py-5 border-b border-white/[0.05] select-none pointer-events-none">
+        <div class="flex w-max animate-marquee-left gap-12 whitespace-nowrap font-display font-extrabold text-3xl sm:text-5xl tracking-[0.2em] uppercase text-outline">
+            <span>EXTREME CAMPERZ</span><span>•</span>
+            <span>SOFT VINYL ARCHIVE</span><span>•</span>
+            <span>FIELD EXPEDITION</span><span>•</span>
+            <span>CHILLY &amp; SLYLLLY</span><span>•</span>
+            <span>EXTREME CAMPERZ</span><span>•</span>
+            <span>SOFT VINYL ARCHIVE</span><span>•</span>
+            <span>FIELD EXPEDITION</span><span>•</span>
+            <span>CHILLY &amp; SLYLLLY</span><span>•</span>
+        </div>
+    </div>
+
     <!-- お知らせ & 新作ドロップ / 抽選エントリー誘導セクション -->
-    <section id="news-section" class="max-w-[1440px] mx-auto px-4 sm:px-8 pt-10 sm:pt-14 pb-4">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+    <section id="news-section" class="relative max-w-[1440px] mx-auto px-4 sm:px-8 pt-12 sm:pt-16 pb-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
             <div>
                 <div class="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-accent mb-1.5">
                     <span class="w-1.5 h-1.5 rounded-full bg-accent animate-ping"></span>
-                    <span>Latest Updates & Drops</span>
+                    <span>SEC. 01 // Latest Updates &amp; Drops</span>
                 </div>
-                <h2 class="font-display font-bold text-2xl sm:text-3xl text-white tracking-tight">
-                    NEWS & LOTTERY
+                <h2 class="font-sans font-extrabold text-2xl sm:text-4xl text-white tracking-tight uppercase">
+                    NEWS &amp; LOTTERY
                 </h2>
             </div>
             <p class="font-mono text-xs text-zinc-400">
@@ -405,16 +439,17 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
             <!-- ピックアップ：抽選エントリー誘導カード -->
-            <div class="lottery-glow-card lg:col-span-7 relative rounded-3xl bg-gradient-to-br from-surface via-charcoal to-[#09090B] border border-accent/20 overflow-hidden shadow-[0_15px_45px_rgba(255,77,0,0.1)] grid grid-cols-1 sm:grid-cols-12">
+            <div class="lottery-glow-card group lg:col-span-7 relative rounded-3xl bg-gradient-to-br from-surface via-charcoal to-[#09090B] border border-accent/20 overflow-hidden shadow-[0_15px_45px_rgba(255,77,0,0.1)] grid grid-cols-1 sm:grid-cols-12">
                 <div class="absolute -top-24 -right-24 w-64 h-64 bg-accent/15 blur-[80px] rounded-full pointer-events-none"></div>
 
-                <div class="sm:col-span-5 relative bg-[#090707] flex items-center justify-center p-6 border-b sm:border-b-0 sm:border-r border-white/[0.08] aspect-square sm:aspect-auto">
+                <div class="sm:col-span-5 relative bg-[#090707] flex items-center justify-center p-6 border-b sm:border-b-0 sm:border-r border-white/[0.08] aspect-square sm:aspect-auto overflow-hidden">
+                    <div class="sofubi-spotlight absolute inset-0 pointer-events-none"></div>
                     <img src="https://raw.githubusercontent.com/p9toyssofvi/excamperz/main/images/chilly/chilly_1.png"
                          alt="CHILLY #1 OG Orange Glory"
                          draggable="false"
-                         class="w-full h-full max-h-[240px] sm:max-h-[280px] object-contain drop-shadow-[0_16px_28px_rgba(0,0,0,0.9)] transition-transform duration-500 hover:scale-105">
-                    <div class="absolute inset-0 z-[1]" oncontextmenu="return false;"></div>
-                    <span class="absolute top-3.5 left-3.5 z-[2] font-mono text-[10px] font-bold px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-md border border-white/10 text-zinc-200">
+                         class="relative z-[1] w-full h-full max-h-[240px] sm:max-h-[280px] object-contain drop-shadow-[0_16px_28px_rgba(0,0,0,0.9)] transition-all duration-500 group-hover:scale-105 group-hover:-translate-y-1.5">
+                    <div class="absolute inset-0 z-[2]" oncontextmenu="return false;"></div>
+                    <span class="absolute top-3.5 left-3.5 z-[3] font-mono text-[10px] font-bold px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-md border border-white/10 text-zinc-200">
                         CHILLY #01
                     </span>
                 </div>
@@ -422,7 +457,7 @@
                 <div class="sm:col-span-7 p-6 sm:p-7 flex flex-col justify-between">
                     <div>
                         <div class="flex flex-wrap items-center gap-2 mb-3.5">
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent text-white font-mono text-[10px] sm:text-[11px] font-bold tracking-wider uppercase shadow-md">
+                            <span id="lottery-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent text-white font-mono text-[10px] sm:text-[11px] font-bold tracking-wider uppercase shadow-md">
                                 <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
                                 LOTTERY SOON
                             </span>
@@ -447,9 +482,9 @@
                             <span id="lottery-deadline-display" class="text-zinc-300">〜 coming soon</span>
                         </div>
 
-                        <div id="lottery-countdown-bar" class="flex items-center justify-between px-3.5 py-2 rounded-xl bg-black/50 border border-white/[0.08] font-mono text-[11px]">
+                        <div id="lottery-countdown-bar" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/[0.08] font-mono text-[11px]">
                             <span class="text-zinc-400 uppercase tracking-wider">TIME LEFT</span>
-                            <span id="lottery-countdown-text" class="text-zinc-300 font-bold tracking-wider">受付開始前</span>
+                            <span id="lottery-countdown-text" class="text-accent font-bold tracking-wider tabular-nums">CALCULATING...</span>
                         </div>
 
                         <button id="news-lottery-open-btn" disabled
@@ -462,16 +497,17 @@
 
             <!-- サブニュースリスト -->
             <div class="lg:col-span-5 flex flex-col gap-4">
-                <article class="flex-1 rounded-2xl bg-charcoal border border-white/[0.07] hover:border-white/[0.16] p-4 sm:p-5 flex gap-4 items-center transition-colors">
+                <article class="group flex-1 rounded-2xl bg-charcoal border border-white/[0.07] hover:border-accent/40 p-4 sm:p-5 flex gap-4 items-center transition-all">
                     <div class="relative w-24 h-24 sm:w-28 sm:h-28 rounded-xl bg-[#090707] border border-white/[0.08] flex-shrink-0 overflow-hidden">
+                        <div class="sofubi-spotlight absolute inset-0 pointer-events-none"></div>
                         <img src="https://raw.githubusercontent.com/p9toyssofvi/excamperz/main/images/slyllly/slyllly_1.png"
                              alt="SLYLLLY #1 Broken machine"
                              draggable="false"
-                             class="w-full h-full object-contain p-1.5">
-                        <div class="absolute inset-0 z-[1]" oncontextmenu="return false;"></div>
+                             class="relative z-[1] w-full h-full object-contain p-1.5 transition-transform duration-500 group-hover:scale-105">
+                        <div class="absolute inset-0 z-[2]" oncontextmenu="return false;"></div>
                     </div>
                     <div class="flex-1 min-w-0">
-                        <h4 class="font-sans font-bold text-sm sm:text-base text-white leading-snug mb-1.5">
+                        <h4 class="font-sans font-bold text-sm sm:text-base text-white leading-snug mb-1.5 group-hover:text-accent transition-colors">
                             新キャラクター「SLYLLLY #1 Broken machine」製作進行中
                         </h4>
                         <p class="text-xs text-zinc-400 leading-relaxed">
@@ -480,16 +516,16 @@
                     </div>
                 </article>
 
-                <article class="flex-1 rounded-2xl bg-charcoal border border-white/[0.07] hover:border-white/[0.16] p-4 sm:p-5 flex gap-4 items-center transition-colors">
+                <article class="group flex-1 rounded-2xl bg-charcoal border border-white/[0.07] hover:border-accent/40 p-4 sm:p-5 flex gap-4 items-center transition-all">
                     <div class="relative w-24 h-24 sm:w-28 sm:h-28 rounded-xl bg-[#090707] border border-white/[0.08] flex-shrink-0 overflow-hidden">
                         <img src="https://raw.githubusercontent.com/p9toyssofvi/excamperz/main/images/news/news_3"
                              alt="Extreme Camperz Studio"
                              draggable="false"
-                             class="w-full h-full object-cover opacity-85">
+                             class="w-full h-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-105">
                         <div class="absolute inset-0 z-[1]" oncontextmenu="return false;"></div>
                     </div>
                     <div class="flex-1 min-w-0">
-                        <h4 class="font-sans font-bold text-sm sm:text-base text-white leading-snug mb-1.5">
+                        <h4 class="font-sans font-bold text-sm sm:text-base text-white leading-snug mb-1.5 group-hover:text-accent transition-colors">
                             次回ドロップ＆新規キャラクター「GRANG」制作進行中
                         </h4>
                         <p class="text-xs text-zinc-400 leading-relaxed">
@@ -502,10 +538,10 @@
     </section>
 
     <!-- メインコンテンツ：アーカイブ一覧 -->
-    <main id="archive-grid" class="max-w-[1440px] mx-auto px-4 sm:px-8 pt-8 sm:pt-12 pb-16 sm:pb-24">
+    <main id="archive-grid" class="relative max-w-[1440px] mx-auto px-4 sm:px-8 pt-10 sm:pt-14 pb-16 sm:pb-24 overflow-hidden">
         <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 sm:mb-10 pb-5 border-b border-white/[0.08]">
             <div>
-                <p class="font-mono text-xs uppercase tracking-[0.2em] text-accent mb-2">Complete Catalog</p>
+                <p class="font-mono text-xs uppercase tracking-[0.2em] text-accent mb-2">SEC. 02 // Complete Catalog</p>
                 <h2 class="font-sans font-extrabold text-2xl sm:text-4xl text-white tracking-tight">
                     ARCHIVE <span id="archive-count-label" class="text-zinc-500 font-mono text-lg sm:text-2xl font-normal ml-2">(4)</span>
                 </h2>
@@ -543,7 +579,7 @@
                 </p>
             </div>
             <div class="font-mono text-xs text-zinc-600 text-center sm:text-right space-y-1">
-                <p>SOFT VINYL FIGURE ARCHIVE / CHARACTER: CHILLY & SLYLLLY</p>
+                <p>SOFT VINYL FIGURE ARCHIVE / CHARACTER: CHILLY &amp; SLYLLLY</p>
                 <p class="text-zinc-500">© p9toys</p>
             </div>
         </div>
@@ -569,10 +605,11 @@
 
         <div id="modal-backdrop" class="min-h-full flex items-center justify-center p-4 py-16 sm:p-8">
             <div class="relative w-full max-w-4xl bg-surface border border-white/10 rounded-3xl overflow-hidden shadow-2xl grid grid-cols-1 md:grid-cols-12">
-                <div class="md:col-span-7 bg-[#090707] relative flex items-center justify-center p-6 sm:p-10 aspect-square md:aspect-auto">
-                    <img id="modal-img" src="" alt="CHILLY Sofvi" draggable="false" class="w-full h-full max-h-[340px] sm:max-h-[480px] object-contain drop-shadow-[0_20px_35px_rgba(0,0,0,0.9)] transition-transform duration-500">
-                    <div class="absolute inset-0 z-[1]" oncontextmenu="return false;"></div>
-                    <span id="modal-num-badge" class="absolute top-4 left-4 sm:top-5 sm:left-5 font-mono text-xs px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-zinc-300">
+                <div class="md:col-span-7 bg-[#090707] relative flex items-center justify-center p-6 sm:p-10 aspect-square md:aspect-auto overflow-hidden">
+                    <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,77,0,0.16)_0%,transparent_65%)] pointer-events-none"></div>
+                    <img id="modal-img" src="" alt="CHILLY Sofvi" draggable="false" class="relative z-[1] w-full h-full max-h-[340px] sm:max-h-[480px] object-contain drop-shadow-[0_24px_40px_rgba(0,0,0,0.95)] transition-transform duration-500">
+                    <div class="absolute inset-0 z-[2]" oncontextmenu="return false;"></div>
+                    <span id="modal-num-badge" class="absolute top-4 left-4 sm:top-5 sm:left-5 z-[3] font-mono text-xs px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-zinc-300">
                         #01
                     </span>
                 </div>
@@ -851,7 +888,7 @@
                         </div>
                     </div>
 
-                    <!-- 右側：エントリーフォーム（1〜9のご指定並び順・新GAS URL & OGシート対応） -->
+                    <!-- 右側：エントリーフォーム -->
                     <div class="md:col-span-7 overflow-hidden">
                         <div class="relative h-32 sm:h-40 w-full bg-[#090707] overflow-hidden border-b border-white/[0.08]">
                             <img id="lottery-top-banner-img"
@@ -1005,11 +1042,65 @@
          * 抽選エントリー日時設定（日本時間 JST）
          * ==========================================
          */
-        const LOTTERY_START_DATE = "2027.01.01";
+        const LOTTERY_START_DATE = "2027-01-01T00:00:00+09:00";
         const LOTTERY_DEADLINE   = "2027-01-01T23:59:59+09:00";
 
         function isLotteryExpired() {
             return Date.now() >= new Date(LOTTERY_DEADLINE).getTime();
+        }
+
+        // リアルタイム・カウントダウン更新処理
+        function initLotteryCountdown() {
+            const textEl = document.getElementById('lottery-countdown-text');
+            const badgeEl = document.getElementById('lottery-status-badge');
+            if (!textEl) return;
+
+            const startMs = new Date(LOTTERY_START_DATE).getTime();
+            const endMs = new Date(LOTTERY_DEADLINE).getTime();
+
+            const update = () => {
+                const now = Date.now();
+                if (now < startMs) {
+                    const diff = startMs - now;
+                    const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+                    const h = String(Math.floor((diff / (1000 * 60 * 60)) % 24)).padStart(2, '0');
+                    const m = String(Math.floor((diff / (1000 * 60)) % 60)).padStart(2, '0');
+                    const s = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+                    textEl.textContent = `START IN ${d}D ${h}:${m}:${s}`;
+                } else if (now < endMs) {
+                    const diff = endMs - now;
+                    const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+                    const h = String(Math.floor((diff / (1000 * 60 * 60)) % 24)).padStart(2, '0');
+                    const m = String(Math.floor((diff / (1000 * 60)) % 60)).padStart(2, '0');
+                    const s = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+                    textEl.textContent = `${d}D ${h}:${m}:${s}`;
+                    if (badgeEl) badgeEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span> LOTTERY OPEN`;
+                } else {
+                    textEl.textContent = 'ENDED';
+                    textEl.classList.remove('text-accent');
+                    textEl.classList.add('text-zinc-500');
+                    if (badgeEl) badgeEl.textContent = 'LOTTERY CLOSED';
+                }
+            };
+
+            update();
+            setInterval(update, 1000);
+        }
+
+        // スクロール連動パララックス（背景CRTモニターが奥に引っ込む）
+        function initHeroParallax() {
+            const wrapper = document.getElementById('hero-slideshow-wrapper');
+            if (!wrapper) return;
+
+            window.addEventListener('scroll', () => {
+                const y = window.scrollY;
+                if (y > 900) return;
+                const translateY = y * 0.22;
+                const scale = Math.max(0.88, 1 - y * 0.00018);
+                const opacity = Math.max(0.25, 1 - y * 0.0012);
+                wrapper.style.transform = `translate3d(0, ${translateY}px, 0) scale(${scale})`;
+                wrapper.style.opacity = opacity;
+            }, { passive: true });
         }
 
         // Google Apps Script ウェブアプリURL（OGシート用）
@@ -1060,7 +1151,7 @@
         const releasedSofviArchive = visibleSofviArchive.filter(item => !item.comingSoon);
         let currentModalIndex = 0;
 
-        // whether ビュー切替（ヘッダーを維持したまま切り替え）
+        // whether ビュー切替
         let whetherLoaded = false;
         async function openWhetherView() {
             const mainContent = document.getElementById('main-site-content');
@@ -1075,7 +1166,6 @@
 
             if (whetherLoaded) return;
 
-            // 本番ドメイン（GitHub Pages等）では相対パスでそのまま読み込む
             if (location.hostname === 'excamperz.p9toys.com' || location.hostname.endsWith('.github.io')) {
                 status.classList.add('hidden');
                 iframe.src = 'whether/index.html';
@@ -1083,7 +1173,6 @@
                 return;
             }
 
-            // プレビュー環境などでは GitHub raw から取得して srcdoc に流し込む
             status.classList.remove('hidden');
             status.textContent = 'Loading whether...';
             try {
@@ -1100,7 +1189,6 @@
             }
         }
 
-        // whether ビューを閉じてメインサイト（トップ）に戻る
         function closeWhetherView(event) {
             const mainContent = document.getElementById('main-site-content');
             const whetherView = document.getElementById('whether-view');
@@ -1109,7 +1197,6 @@
             const isWhetherOpen = !whetherView.classList.contains('hidden');
             if (!isWhetherOpen) return;
 
-            // ロゴ等のリンク（href="#"）がクリックされた場合
             if (event) {
                 event.preventDefault();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1147,7 +1234,7 @@
             }, 3500);
         }
 
-        // 流れるトップビュー・マーキー生成
+        // 流れるトップビュー・マーキー生成（スマホ表示をスリム化）
         function initMarquee() {
             const row1 = document.getElementById('marquee-row-1');
             const row2 = document.getElementById('marquee-row-2');
@@ -1156,27 +1243,28 @@
             const createThumb = (item) => {
                 if (item.comingSoon) {
                     return `
-                        <div class="relative w-32 h-32 sm:w-44 sm:h-44 rounded-2xl bg-charcoal/90 border border-white/[0.08] p-3 flex flex-col items-center justify-center overflow-hidden flex-shrink-0 select-none">
-                            <svg class="absolute inset-0 w-full h-full p-5 text-white opacity-[0.09] pointer-events-none" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                        <div class="relative w-24 h-24 sm:w-40 sm:h-40 rounded-2xl bg-charcoal/90 border border-white/[0.08] p-2.5 sm:p-3 flex flex-col items-center justify-center overflow-hidden flex-shrink-0 select-none">
+                            <svg class="absolute inset-0 w-full h-full p-4 sm:p-5 text-white opacity-[0.09] pointer-events-none" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
                                 <path d="M36 90 H14 L36 12 L52 54 L68 28 L76 48"/>
                                 <path d="M30 48 L36 64"/>
                                 <path d="M52 54 L64 90 H48"/>
                                 <path d="M64 90 H86 L78 68"/>
                             </svg>
-                            <div class="relative z-[1] w-9 h-9 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center mb-2 text-zinc-500">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <div class="relative z-[1] w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center mb-1.5 sm:mb-2 text-zinc-500">
+                                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
                                 </svg>
                             </div>
-                            <span class="relative z-[1] font-mono text-[10px] sm:text-xs font-bold tracking-widest uppercase text-zinc-400">COMING SOON</span>
+                            <span class="relative z-[1] font-mono text-[8px] sm:text-[10px] font-bold tracking-widest uppercase text-zinc-400">SOON</span>
                         </div>
                     `;
                 }
                 return `
-                    <button onclick="openModal(${item.id})" class="group relative w-32 h-32 sm:w-44 sm:h-44 rounded-2xl bg-charcoal/90 border-2 border-accent/60 hover:border-accent shadow-[0_0_20px_rgba(255,77,0,0.18)] p-3 flex flex-col items-center justify-center overflow-hidden transition-all duration-300 hover:scale-105 flex-shrink-0">
-                        <img src="${item.img}" alt="${item.char} #${item.displayNo}" draggable="false" class="w-full h-full object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.85)] group-hover:scale-110 transition-transform duration-500">
-                        <span class="absolute top-2 left-2 font-mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-accent/25 border border-accent/60 text-orange-200">${item.char} #${item.displayNo}</span>
-                        <span class="absolute bottom-2 inset-x-2 text-center font-mono text-[9px] text-zinc-300 truncate opacity-0 group-hover:opacity-100 transition-opacity">${item.color}</span>
+                    <button onclick="openModal(${item.id})" class="group relative w-24 h-24 sm:w-40 sm:h-40 rounded-2xl bg-charcoal/90 border-2 border-accent/60 hover:border-accent shadow-[0_0_20px_rgba(255,77,0,0.18)] p-2.5 sm:p-3 flex flex-col items-center justify-center overflow-hidden transition-all duration-300 hover:scale-105 flex-shrink-0">
+                        <div class="sofubi-spotlight absolute inset-0 pointer-events-none"></div>
+                        <img src="${item.img}" alt="${item.char} #${item.displayNo}" draggable="false" class="relative z-[1] w-full h-full object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.85)] group-hover:scale-110 transition-transform duration-500">
+                        <span class="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 z-[2] font-mono text-[8px] sm:text-[9px] font-bold px-1.5 py-0.5 rounded bg-accent/25 border border-accent/60 text-orange-200">${item.char} #${item.displayNo}</span>
+                        <span class="hidden sm:block absolute bottom-2 inset-x-2 z-[2] text-center font-mono text-[9px] text-zinc-300 truncate opacity-0 group-hover:opacity-100 transition-opacity">${item.color}</span>
                     </button>
                 `;
             };
@@ -1188,7 +1276,7 @@
             row2.innerHTML = halfBlock + halfBlock;
         }
 
-        // カタログ一覧レンダリング
+        // カタログ一覧レンダリング（ホバー時バックライト＋フロート演出）
         function renderCatalog(filter) {
             const container = document.getElementById('catalog-container');
             const countLabel = document.getElementById('archive-count-label');
@@ -1247,11 +1335,12 @@
                 }
 
                 return `
-                    <article onclick="openModal(${item.id})" class="sofubi-card-unlocked group relative rounded-3xl bg-charcoal border border-accent/55 hover:border-accent shadow-[0_10px_30px_rgba(255,77,0,0.14)] hover:shadow-[0_14px_38px_rgba(255,77,0,0.28)] overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-1 flex flex-col">
+                    <article onclick="openModal(${item.id})" class="sofubi-card-unlocked group relative rounded-3xl bg-charcoal border border-accent/55 hover:border-accent shadow-[0_10px_30px_rgba(255,77,0,0.14)] hover:shadow-[0_18px_45px_rgba(255,77,0,0.3)] overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-1.5 flex flex-col">
                         <div class="relative aspect-square bg-[#090707] p-6 flex items-center justify-center overflow-hidden">
-                            <img src="${item.img}" alt="${item.char} #${item.displayNo}" draggable="false" class="w-full h-full object-contain drop-shadow-[0_16px_26px_rgba(0,0,0,0.9)] transition-transform duration-500 group-hover:scale-110">
-                            <div class="absolute inset-0 z-[1]" oncontextmenu="return false;"></div>
-                            <div class="absolute top-4 left-4 right-4 z-[2] flex items-center justify-between">
+                            <div class="sofubi-spotlight absolute inset-0 pointer-events-none"></div>
+                            <img src="${item.img}" alt="${item.char} #${item.displayNo}" draggable="false" class="relative z-[1] w-full h-full object-contain drop-shadow-[0_16px_26px_rgba(0,0,0,0.9)] group-hover:drop-shadow-[0_26px_38px_rgba(0,0,0,0.95)] transition-all duration-500 group-hover:scale-110 group-hover:-translate-y-1.5">
+                            <div class="absolute inset-0 z-[2]" oncontextmenu="return false;"></div>
+                            <div class="absolute top-4 left-4 right-4 z-[3] flex items-center justify-between">
                                 <span class="font-mono text-xs font-bold px-3 py-1 rounded-full bg-accent/25 backdrop-blur-md border border-accent/70 text-orange-200 shadow-[0_0_12px_rgba(255,77,0,0.3)]">
                                     #${item.displayNo}
                                 </span>
@@ -1292,20 +1381,18 @@
         // ==========================================
         // いいね機能（1人1回・スプレッドシート永続保存）
         // ==========================================
-        const likedItemIds = new Set(); // この端末/セッションでいいね済みのID
-        let likeCountsMap = {};         // { [itemId]: count }
+        const likedItemIds = new Set();
+        let likeCountsMap = {};
 
-        // ブラウザの永続ストレージにいいね済みIDを保存せず、サーバー（GAS）＋メモリ＆Cookieで管理
         function getLikedCookie() {
             const match = document.cookie.match(/(?:^|;\s*)ec_liked_ids=([^;]*)/);
             if (!match) return [];
             try { return JSON.parse(decodeURIComponent(match[1])) || []; } catch (e) { return []; }
         }
         function setLikedCookie(ids) {
-            const expires = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000 * 5).toUTCString(); // 5年間保持
+            const expires = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000 * 5).toUTCString();
             document.cookie = `ec_liked_ids=${encodeURIComponent(JSON.stringify(ids))}; expires=${expires}; path=/; SameSite=Lax`;
         }
-        // 初期ロード時にCookieからいいね済み状態を復元
         getLikedCookie().forEach(id => likedItemIds.add(Number(id)));
 
         function hasUserLiked(id) {
@@ -1316,7 +1403,6 @@
             return likeCountsMap[String(id)] || 0;
         }
 
-        // GASから最新のいいね数を取得して全ボタンに反映
         async function fetchLikeCounts() {
             try {
                 const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=getLikes`);
@@ -1326,9 +1412,7 @@
                     likeCountsMap = data.likes;
                     updateAllLikeButtonsUI();
                 }
-            } catch (e) {
-                // ネットワークエラー時は静かにスキップ
-            }
+            } catch (e) {}
         }
 
         function updateAllLikeButtonsUI() {
@@ -1350,17 +1434,15 @@
         }
 
         function toggleLike(event, id) {
-            event.stopPropagation(); // カードクリック（詳細モーダル起動）を防ぐ
+            event.stopPropagation();
             id = Number(id);
-            if (hasUserLiked(id)) return; // 1人1回制限
+            if (hasUserLiked(id)) return;
 
-            // 楽観的UI更新（押した瞬間に反応）
             likedItemIds.add(id);
             setLikedCookie(Array.from(likedItemIds));
             likeCountsMap[String(id)] = (likeCountsMap[String(id)] || 0) + 1;
             updateAllLikeButtonsUI();
 
-            // サーバー（GAS）へ永続保存
             const itemObj = sofviArchive.find(i => i.id === id);
             const itemName = itemObj ? `${itemObj.char} #${itemObj.displayNo} ${itemObj.color}` : "";
             fetch(`${GOOGLE_SCRIPT_URL}?action=addLike&itemId=${encodeURIComponent(id)}&itemName=${encodeURIComponent(itemName)}`, { mode: 'no-cors' }).catch(() => {});
@@ -1518,7 +1600,7 @@
             document.body.style.overflow = '';
         }
 
-        // BGMプレーヤー（GitHub raw mp4 & タイトル修正済み）
+        // BGMプレーヤー
         function initChillBGM() {
             const toggleBtn = document.getElementById('bgm-toggle-btn');
             const nextBtn = document.getElementById('bgm-next-btn');
@@ -1616,7 +1698,6 @@
                         audioEl.addEventListener('ended', () => {
                             playTrack((trackIndex + 1) % tracks.length);
                         });
-                        // DOMに追加してから読み込み・再生することで一部ブラウザのブロックを回避
                         document.body.appendChild(audioEl);
                         audioEl.load();
                         await audioEl.play();
@@ -1705,10 +1786,13 @@
                 headerCountEl.textContent = `[${String(releasedSofviArchive.length).padStart(2, '0')}]`;
             }
             initHeroSlideshow();
+            initHeroParallax();
+            initLotteryCountdown();
             initMarquee();
             renderCatalog('all');
             initChillBGM();
             fetchLikeCounts();
+
             document.querySelectorAll('.filter-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     document.querySelectorAll('.filter-btn').forEach(b => {
