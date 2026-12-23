@@ -553,25 +553,10 @@
 
     <!-- whether ビュー（ヘッダーを維持したまま切り替え表示） -->
     <section id="whether-view" class="hidden pt-16 sm:pt-20 min-h-screen bg-obsidian flex flex-col">
-        <div class="border-b border-white/[0.08] bg-charcoal/70 px-4 sm:px-8 py-3 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2 font-mono text-xs text-zinc-300">
-                <svg class="w-4 h-4 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="4" stroke-width="2"></circle>
-                    <path stroke-linecap="round" stroke-width="2" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"></path>
-                </svg>
-                <span class="uppercase tracking-wider font-bold">whether</span>
-            </div>
-            <button type="button" onclick="closeWhetherView()" class="px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 font-mono text-[10px] sm:text-xs text-zinc-200 uppercase tracking-wider transition-colors">
-                ← Back to Archive
-            </button>
-            <a href="whether/index.html" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-full bg-accent/20 hover:bg-accent/35 border border-accent/40 font-mono text-[10px] sm:text-xs text-orange-200 uppercase tracking-wider transition-colors">
-                Open Direct ↗
-            </a>
-        </div>
         <div id="whether-status" class="hidden py-20 text-center font-mono text-xs text-zinc-400">
             Loading whether...
         </div>
-        <iframe id="whether-iframe" class="w-full flex-1 border-0 bg-obsidian" style="min-height: calc(100vh - 124px);" title="whether"></iframe>
+        <iframe id="whether-iframe" class="w-full flex-1 border-0 bg-obsidian" style="min-height: calc(100vh - 80px);" title="whether"></iframe>
     </section>
 
     <!-- 詳細ビューモーダル（ライトボックス） -->
@@ -1356,7 +1341,9 @@
             updateAllLikeButtonsUI();
 
             // サーバー（GAS）へ永続保存
-            fetch(`${GOOGLE_SCRIPT_URL}?action=addLike&itemId=${encodeURIComponent(id)}`, { mode: 'no-cors' }).catch(() => {});
+            const itemObj = sofviArchive.find(i => i.id === id);
+            const itemName = itemObj ? `${itemObj.char} #${itemObj.displayNo} ${itemObj.color}` : "";
+            fetch(`${GOOGLE_SCRIPT_URL}?action=addLike&itemId=${encodeURIComponent(id)}&itemName=${encodeURIComponent(itemName)}`, { mode: 'no-cors' }).catch(() => {});
         }
 
         function updateModalContent() {
